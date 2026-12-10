@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BuildDesk — Construction Management</title>
+<meta name="claude:search" content="BuildDesk is a multi-company construction management app. Each company runs several projects, and each signed-in person gets a role per project. It covers tasks, daily site reports, labour attendance and wages, vendors, purchase orders, stock, GST client bills and vendor bills, payments and a GST summary. Warm paper-and-slate dashboard look; similar to a site ERP.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2430;--muted:#6b7686;--line:#e4e0d8;--bg:#f5f3ee;--card:#fff;--side:#1d2530;--side2:#2a3441;--accent:#d9480f;--accent-d:#b53c0a;--teal:#0b7285;--ok:#2b8a3e;--warn:#e67700;--bad:#c92a2a;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.2}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--side);color:#cfd6df;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px;color:#fff;font-weight:700;font-size:17px;letter-spacing:.2px}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;font-style:normal;font-size:14px}
+.nav button{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;margin:1px 0;background:none;border:0;border-radius:8px;color:inherit;cursor:pointer;text-align:left}
+.nav button:hover{background:var(--side2)}
+.nav button.on{background:var(--accent);color:#fff;font-weight:600}
+.nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:#7d8896;padding:14px 10px 4px}
+main{padding:0 0 60px;min-width:0}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .co{font-weight:700}
+.top .sp{flex:1}
+.top select{max-width:260px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#eceae3;color:#4a5361;text-transform:capitalize}
+.tag.ok{background:#e3f4e7;color:var(--ok)}.tag.warn{background:#fff1db;color:var(--warn)}.tag.bad{background:#fde6e6;color:var(--bad)}.tag.teal{background:#dff3f6;color:var(--teal)}
+.content{padding:22px 24px;max-width:1280px}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.ph h2{font-size:21px}
+.ph .sp{flex:1}
+.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h3{font-size:14px;margin-bottom:10px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:23px;font-weight:700;margin-top:4px}
+.kpi .n{font-size:12px;color:var(--muted);margin-top:2px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500}
+.btn:hover{background:#f6f4ef}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn.p:hover{background:var(--accent-d)}
+.btn.s{padding:4px 9px;font-size:12.5px}
+.btn.d{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{border:1px solid #d3cfc5;background:#fff;border-radius:8px;padding:7px 9px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #f3b79c;border-color:var(--accent)}
+textarea{min-height:70px;resize:vertical}
+input[type=checkbox]{width:auto}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid #efece5;vertical-align:middle}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);background:#faf9f6;white-space:nowrap;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+td input,td select{padding:5px 7px}
+.tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{background:none;border:0;padding:9px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-weight:500}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar{height:9px;background:#ece9e1;border-radius:9px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--teal);border-radius:9px}
+.bar>i.over{background:var(--bad)}
+.banner{padding:10px 24px;font-size:13px}
+.banner.warn{background:#fff4e0;color:#8a4b00;border-bottom:1px solid #f1d9ad}
+.banner.bad{background:#fde8e8;color:#8f1d1d;border-bottom:1px solid #f0c3c3}
+.center{min-height:100vh;display:grid;place-items:center;padding:20px}
+.welcome{max-width:560px;width:100%}
+.welcome h1{font-size:26px;margin-bottom:6px}
+.back{position:fixed;inset:0;background:rgba(20,26,34,.5);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:50}
+.modal{background:#fff;border-radius:14px;width:560px;max-width:100%;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.modal.wide{width:960px}
+.mh{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.mh h3{flex:1;font-size:16px}
+.x{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:var(--muted)}
+.mb{padding:16px 18px}
+.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgrid .full{grid-column:1/-1}
+.fgrid label{display:block;font-size:12px;font-weight:600;color:#4a5361;margin-bottom:4px}
+.err{color:var(--bad);font-size:13px;margin-right:auto}
+.lines .lt th,.lines .lt td{padding:5px 6px}
+.ltot{margin-top:8px;font-weight:600;text-align:right}
+.note{font-size:12.5px;color:var(--muted)}
+.gantt{display:grid;gap:6px}
+.gr{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center}
+.gr .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.gtrack{position:relative;height:18px;background:#f0ede6;border-radius:5px}
+.gbar{position:absolute;top:0;bottom:0;border-radius:5px;background:#8fb8c1;overflow:hidden}
+.gbar i{display:block;height:100%;background:var(--teal)}
+.gbar.late{background:#eab0b0}.gbar.late i{background:var(--bad)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1d2530;color:#fff;padding:10px 16px;border-radius:9px;z-index:99;max-width:90vw}
+.mono{font-feature-settings:"tnum"}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+@media(max-width:860px){
+ .shell{grid-template-columns:1fr}
+ aside{position:static;height:auto;padding:8px}
+ .nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto}.nav .grp{display:none}
+ .brand{padding-bottom:6px}
+ .top,.content{padding-left:14px;padding-right:14px}
+ .fgrid{grid-template-columns:1fr}
+ .gr{grid-template-columns:110px 1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><div class="sub">Loading BuildDesk…</div></div></div>
+<div id="modal-root"></div>
+<script>
+'use strict';
+/* ============ utilities ============ */
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, a, ...kids) {
+  const e = document.createElement(tag);
+  if (a) for (const [k, v] of Object.entries(a)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  (function add(list) {
+    for (const c of list) {
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) add(c);
+      else e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+  })(kids);
+  return e;
+}
+const pad = (n, l = 4) => String(n).padStart(l, '0');
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const sum = (arr, f) => (arr || []).reduce((t, x) => t + num(f(x)), 0);
+const inr = n => (num(n) < 0 ? '-' : '') + '₹' + Math.abs(num(n)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inrS = n => { n = num(n); const a = Math.abs(n); if (a >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr'; if (a >= 1e5) return '₹' + (n / 1e5).toFixed(2) + ' L'; return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 }); };
+const nf = n => num(n).toLocaleString('en-IN', { maximumFractionDigits: 3 });
+function today() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
+function addDays(s, n) { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
+const fdate = s => { if (!s) return '—'; const d = new Date(s + 'T00:00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); };
+const uid8 = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 14) : Math.random().toString(36).slice(2, 16));
+const cap = s => String(s || '').replace(/^./, c => c.toUpperCase());
+
+const STATES = [['01', 'Jammu & Kashmir'], ['02', 'Himachal Pradesh'], ['03', 'Punjab'], ['04', 'Chandigarh'], ['05', 'Uttarakhand'], ['06', 'Haryana'], ['07', 'Delhi'], ['08', 'Rajasthan'], ['09', 'Uttar Pradesh'], ['10', 'Bihar'], ['11', 'Sikkim'], ['12', 'Arunachal Pradesh'], ['13', 'Nagaland'], ['14', 'Manipur'], ['15', 'Mizoram'], ['16', 'Tripura'], ['17', 'Meghalaya'], ['18', 'Assam'], ['19', 'West Bengal'], ['20', 'Jharkhand'], ['21', 'Odisha'], ['22', 'Chhattisgarh'], ['23', 'Madhya Pradesh'], ['24', 'Gujarat'], ['26', 'Dadra & Nagar Haveli and Daman & Diu'], ['27', 'Maharashtra'], ['29', 'Karnataka'], ['30', 'Goa'], ['31', 'Lakshadweep'], ['32', 'Kerala'], ['33', 'Tamil Nadu'], ['34', 'Puducherry'], ['35', 'Andaman & Nicobar Islands'], ['36', 'Telangana'], ['37', 'Andhra Pradesh'], ['38', 'Ladakh']];
+const stateName = c => (STATES.find(s => s[0] === c) || [0, ''])[1];
+const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const GST_RATES = [0, 5, 12, 18, 28];
+const stateOf = g => { g = String(g || '').toUpperCase(); return GSTIN_RE.test(g) && stateName(g.slice(0, 2)) ? g.slice(0, 2) : ''; };
+function gstParts(taxable, rate, intra) {
+  const tax = r2(taxable * num(rate) / 100);
+  return intra ? { cgst: r2(tax / 2), sgst: r2(tax - r2(tax / 2)), igst: 0 } : { cgst: 0, sgst: 0, igst: tax };
+}
+
+/* ============ roles & permissions ============ */
+const ROLES = [['pm', 'Project Manager'], ['engineer', 'Site Engineer'], ['supervisor', 'Supervisor'], ['accountant', 'Accountant'], ['store', 'Store Keeper'], ['client', 'Client'], ['viewer', 'Viewer']];
+const roleName = r => (ROLES.find(x => x[0] === r) || [0, cap(r)])[1];
+// columns: pm eng sup acc sto cli vie   (w = read+write, r = read, - = none)
+const PERM = {
+  dash: 'wrrrrrr', tasks: 'wwwrrrr', reports: 'wwwrrrr', labour: 'wwwr---', wages: 'w--w---',
+  stores: 'wwrrw-r', procure: 'wr-ww--', sales: 'w--w-r-', purchase: 'w--w---', gst: 'w--r---'
+};
+const PLANS = { trial: { label: 'Trial', projects: 2, users: 5 }, starter: { label: 'Starter', projects: 5, users: 15 }, pro: { label: 'Pro', projects: 50, users: 200 } };
+const TRADES = ['Mason', 'Carpenter', 'Bar bender', 'Electrician', 'Plumber', 'Painter', 'Welder', 'Operator', 'Helper', 'Supervisor', 'Other'];
+const BILL_CATS = ['Material', 'Subcontract', 'Equipment', 'Other'];
+const UNITS = ['nos', 'kg', 'tonne', 'bag', 'cum', 'sqm', 'sqft', 'rmt', 'ltr', 'set', 'job', 'month'];
+
+/* ============ state ============ */
+const COLLS = ['projects', 'tasks', 'reports', 'workers', 'attendance', 'advances', 'wagePays', 'vendors', 'materials', 'pos', 'stock', 'clientBills', 'vendorBills', 'payments', 'members'];
+const S = {
+  db: null, user: null, dl: null, uid: null, names: {}, isOwner: false, canWrite: true,
+  mine: [], companies: {}, cid: null, pid: null, view: 'dashboard', tabs: {}, d: {}, unsubs: [], compUnsubs: {},
+  pf: null, pfUnsubs: [], booting: true, err: '', attChain: Promise.resolve(), connectNote: false
+};
+const L = c => S.d[c] || [];
+const byId = (c, id) => L(c).find(x => x.id === id);
+const PL = c => L(c).filter(x => x.projectId === S.pid);
+const C = () => S.companies[S.cid];
+const P = () => byId('projects', S.pid);
+const M = () => S.mine.find(m => m.companyId === S.cid);
+const isAdmin = () => !!M() && M().orgRole === 'admin';
+function myProjects() {
+  const m = M(); if (!m) return [];
+  return L('projects').filter(p => isAdmin() || (m.projects && m.projects[p.id])).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+function role() { if (!M()) return null; if (isAdmin()) return 'pm'; return (M().projects || {})[S.pid] || null; }
+function perm(mod) {
+  const r = role(); if (!r) return '';
+  const c = (PERM[mod] || '-------')[ROLES.findIndex(x => x[0] === r)];
+  return c === 'w' ? 'rw' : c === 'r' ? 'r' : '';
+}
+const canSee = mod => perm(mod) !== '';
+function trialDaysLeft() { const c = C(); if (!c || c.plan !== 'trial') return null; return Math.ceil(((c.trialEnds || 0) - Date.now()) / 864e5); }
+function lockReason() {
+  const c = C(); if (!c) return '';
+  if (c.status === 'suspended') return 'This company account is suspended by the platform administrator.';
+  const d = trialDaysLeft(); if (d !== null && d < 0) return 'The trial has ended. Ask the platform administrator to activate a plan.';
+  if (S.canWrite === false) return 'You have view-only access to this page, so changes cannot be saved.';
+  return '';
+}
+const writable = () => !lockReason();
+const canEdit = mod => writable() && perm(mod) === 'rw';
+
+/* ============ helpers: UI ============ */
+function toast(msg) { const t = h('div', { class: 'toast' }, msg); document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
+function act(fn) { return async e => { const b = e && e.currentTarget; if (b) b.disabled = true; try { await fn(e); } catch (err) { console.error(err); toast(errMsg(err)); } finally { if (b && b.isConnected) b.disabled = false; } }; }
+function errMsg(e) { const c = e && e.code; if (c === 'invalid_argument') return 'Not allowed: this page needs Contributor access to save changes.'; if (c === 'quota_exceeded') return 'Storage limit reached for this app.'; return (e && e.message) || 'Something went wrong'; }
+function openModal(title, content, o = {}) {
+  const back = h('div', { class: 'back' });
+  const close = () => back.remove();
+  const box = h('div', { class: 'modal' + (o.wide ? ' wide' : '') },
+    h('div', { class: 'mh' }, h('h3', null, title), h('button', { class: 'x', 'aria-label': 'Close', onclick: close }, '×')),
+    h('div', { class: 'mb' }, content), o.foot ? h('div', { class: 'mf' }, o.foot) : null);
+  back.appendChild(box);
+  back.addEventListener('mousedown', e => { if (e.target === back) close(); });
+  $('#modal-root').appendChild(back);
+  return { close, box };
+}
+function confirmModal(msg, onYes, label = 'Delete') {
+  const m = openModal('Please confirm', h('p', null, msg), { foot: [h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn p', onclick: act(async () => { await onYes(); m.close(); }) }, label)] });
+}
+function opts(list) { return list.map(o => Array.isArray(o) ? o : [o, o]); }
+function selectEl(list, value, onchange, extra) {
+  const s = h('select', Object.assign({ onchange }, extra || {}));
+  opts(list).forEach(([v, l]) => s.appendChild(h('option', { value: v, selected: String(v) === String(value) }, l)));
+  s.value = value == null ? '' : value;
+  return s;
+}
+
+function formModal({ title, fields, values, onSave, wide, saveLabel = 'Save', foot }) {
+  const v = JSON.parse(JSON.stringify(values || {}));
+  fields.forEach(f => { if (v[f.k] === undefined && f.def !== undefined) v[f.k] = typeof f.def === 'function' ? f.def() : f.def; if (f.t === 'lines' && !v[f.k]) v[f.k] = []; });
+  const err = h('div', { class: 'err' });
+  const grid = h('div', { class: 'fgrid' });
+  function build() {
+    grid.textContent = '';
+    fields.forEach(f => { if (f.show && !f.show(v)) return; grid.appendChild(fieldNode(f)); });
+  }
+  function fieldNode(f) {
+    const full = f.full || f.t === 'lines' || f.t === 'textarea' || f.t === 'note';
+    const wrap = h('div', { class: full ? 'full' : '' });
+    if (f.t === 'note') { wrap.appendChild(h('div', { class: 'note' }, f.text)); return wrap; }
+    if (f.t !== 'check') wrap.appendChild(h('label', null, f.label + (f.req ? ' *' : '')));
+    let el;
+    const after = () => { if (f.on) f.on(v); if (f.rebuild) build(); };
+    if (f.t === 'select') {
+      const list = typeof f.opts === 'function' ? f.opts(v) : f.opts;
+      el = selectEl(list, v[f.k], e => { v[f.k] = e.target.value; after(); });
+    } else if (f.t === 'textarea') {
+      el = h('textarea', { value: v[f.k] || '', placeholder: f.ph || '', oninput: e => { v[f.k] = e.target.value; } });
+    } else if (f.t === 'check') {
+      el = h('label', { class: 'row', style: { fontWeight: 500, fontSize: '13px' } }, h('input', { type: 'checkbox', checked: !!v[f.k], onchange: e => { v[f.k] = e.target.checked; after(); } }), f.label);
+    } else if (f.t === 'lines') {
+      el = linesNode(f, v);
+    } else {
+      el = h('input', { type: f.t || 'text', value: v[f.k] == null ? '' : v[f.k], placeholder: f.ph || '', step: f.t === 'number' ? 'any' : null, min: f.min,
+        oninput: e => { v[f.k] = f.t === 'number' ? (e.target.value === '' ? '' : +e.target.value) : e.target.value; if (f.on) f.on(v); } });
+    }
+    wrap.appendChild(el);
+    if (f.hint) wrap.appendChild(h('div', { class: 'note', style: { marginTop: '3px' } }, f.hint));
+    return wrap;
+  }
+  build();
+  const save = h('button', { class: 'btn p', onclick: act(async () => {
+    err.textContent = '';
+    for (const f of fields) {
+      if (f.show && !f.show(v)) continue;
+      if (f.req && (v[f.k] === undefined || v[f.k] === '' || (f.t === 'lines' && !v[f.k].length))) { err.textContent = (f.label || f.k) + ' is required'; return; }
+      if (f.check) { const m = f.check(v); if (m) { err.textContent = m; return; } }
+    }
+    try { await onSave(v); m.close(); } catch (e) { console.error(e); err.textContent = errMsg(e); }
+  }) }, saveLabel);
+  const m = openModal(title, grid, { wide, foot: [err, foot, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), save] });
+  return m;
+}
+function linesNode(f, v) {
+  const wrap = h('div', { class: 'lines' });
+  const tot = h('div', { class: 'ltot' });
+  const upd = () => { tot.textContent = f.totals ? f.totals(v) : ''; };
+  function draw() {
+    wrap.textContent = '';
+    const t = h('table', { class: 'lt' });
+    t.appendChild(h('thead', null, h('tr', null, f.cols.map(c => h('th', { class: c.t === 'number' ? 'num' : '' }, c.label)), h('th'))));
+    const tb = h('tbody');
+    v[f.k].forEach((row, i) => {
+      tb.appendChild(h('tr', null, f.cols.map(c => {
+        let el;
+        if (c.t === 'select') {
+          el = selectEl(typeof c.opts === 'function' ? c.opts(v, row) : c.opts, row[c.k], e => { row[c.k] = e.target.value; if (c.pick) c.pick(row, e.target.value, v); draw(); });
+        } else if (c.t === 'readonly') {
+          el = h('span', null, row[c.k] == null ? '' : String(row[c.k]));
+        } else {
+          el = h('input', { type: c.t || 'text', value: row[c.k] == null ? '' : row[c.k], step: c.t === 'number' ? 'any' : null, style: c.w ? { minWidth: c.w } : null,
+            oninput: e => { row[c.k] = c.t === 'number' ? (e.target.value === '' ? '' : +e.target.value) : e.target.value; upd(); } });
+        }
+        return h('td', null, el);
+      }), h('td', null, h('button', { class: 'btn s d', title: 'Remove row', onclick: () => { v[f.k].splice(i, 1); draw(); } }, '×'))));
+    });
+    t.appendChild(tb);
+    wrap.appendChild(h('div', { class: 'tw' }, t));
+    wrap.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn s', onclick: () => { v[f.k].push(f.newRow ? f.newRow(v) : {}); draw(); } }, '+ Add row'), tot));
+    upd();
+  }
+  draw();
+  return wrap;
+}
+function table(cols, rows, o = {}) {
+  if (!rows.length) return h('div', { class: 'card empty' }, o.empty || 'Nothing here yet.');
+  return h('div', { class: 'tw' }, h('table', null,
+    h('thead', null, h('tr', null, cols.map(c => h('th', { class: c.num ? 'num' : '' }, c.h)))),
+    h('tbody', null, rows.map(r => h('tr', null, cols.map(c => h('td', { class: c.num ? 'num' : '' }, c.f(r))))))));
+}
+const btn = (label, fn, cls = '') => h('button', { class: 'btn s ' + cls, onclick: act(fn) }, label);
+function tag(text, kind) { return h('span', { class: 'tag ' + (kind || '') }, text); }
+function pageHead(title, sub, ...actions) { return h('div', { class: 'ph' }, h('div', null, h('h2', null, title), sub ? h('div', { class: 'sub' }, sub) : null), h('div', { class: 'sp' }), ...actions); }
+function tabsBar(view, items, def) {
+  const cur = S.tabs[view] || def;
+  const vis = items.filter(i => canSee(i[2]));
+  const sel = vis.find(i => i[0] === cur) ? cur : (vis[0] || [])[0];
+  S.tabs[view] = sel;
+  return [h('div', { class: 'tabs' }, vis.map(i => h('button', { class: sel === i[0] ? 'on' : '', onclick: () => { S.tabs[view] = i[0]; render(); } }, i[1]))), sel];
+}
+function csvText(rows) { return rows.map(r => r.map(c => { const s = String(c == null ? '' : c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n'); }
+async function exportCsv(name, rows) {
+  if (!S.dl) { toast('Downloads are not available in this view.'); return; }
+  try { await S.dl.save({ filename: name, data: csvText(rows) }); } catch (e) { if (!e || e.code !== 'declined') toast('Could not save the file: ' + ((e && e.message) || 'unavailable')); }
+}
+
+/* ============ data writes ============ */
+async function put(coll, obj) {
+  const prev = obj.id ? byId(coll, obj.id) : null;
+  const id = obj.id || uid8();
+  const doc = Object.assign({}, prev || {}, obj); delete doc.id;
+  doc.companyId = S.cid;
+  const now = Date.now();
+  if (!prev) { doc.createdBy = S.uid; doc.createdAt = now; }
+  doc.updatedBy = S.uid; doc.updatedAt = now;
+  await S.db.collection(coll).doc(id).set(doc);
+  return id;
+}
+async function del(coll, id) { await S.db.collection(coll).doc(id).delete(); }
+
+/* ============ calculations ============ */
+function vendorIntra(vendor, project) { return !!(vendor && project && vendor.stateCode && project.stateCode && vendor.stateCode === project.stateCode); }
+function calcClient(b, p, c) {
+  const intra = !!(c && p && c.stateCode && p.stateCode && c.stateCode === p.stateCode);
+  let taxable = 0, cgst = 0, sgst = 0, igst = 0;
+  (b.lines || []).forEach(l => { const a = r2(num(l.qty) * num(l.rate)); const g = gstParts(a, l.gst, intra); taxable += a; cgst += g.cgst; sgst += g.sgst; igst += g.igst; });
+  taxable = r2(taxable); cgst = r2(cgst); sgst = r2(sgst); igst = r2(igst);
+  const gross = r2(taxable + cgst + sgst + igst);
+  const ret = r2(taxable * num(b.retPct) / 100), tds = r2(taxable * num(b.tdsPct) / 100), adv = r2(num(b.advRec));
+  return { taxable, cgst, sgst, igst, tax: r2(cgst + sgst + igst), gross, ret, tds, adv, net: r2(gross - ret - tds - adv), intra };
+}
+function calcLines(lines, intra, tdsPct) {
+  let taxable = 0, cgst = 0, sgst = 0, igst = 0;
+  (lines || []).forEach(l => { const a = r2(num(l.qty) * num(l.rate)); const g = gstParts(a, l.gst, intra); taxable += a; cgst += g.cgst; sgst += g.sgst; igst += g.igst; });
+  taxable = r2(taxable); cgst = r2(cgst); sgst = r2(sgst); igst = r2(igst);
+  const gross = r2(taxable + cgst + sgst + igst), tds = r2(taxable * num(tdsPct) / 100);
+  return { taxable, cgst, sgst, igst, tax: r2(cgst + sgst + igst), gross, tds, net: r2(gross - tds), intra };
+}
+function calcVendorBill(b, vendor, project) {
+  const intra = vendorIntra(vendor, project);
+  const g = gstParts(r2(num(b.taxable)), b.gst, intra);
+  const taxable = r2(num(b.taxable)), tds = r2(taxable * num(b.tdsPct) / 100);
+  const gross = r2(taxable + g.cgst + g.sgst + g.igst);
+  return { taxable, cgst: g.cgst, sgst: g.sgst, igst: g.igst, tax: r2(g.cgst + g.sgst + g.igst), gross, tds, net: r2(gross - tds), intra };
+}
+const paidOn = (type, id) => sum(L('payments').filter(x => x.billType === type && x.billId === id), x => x.amount);
+function labourDays(att) { let d = 0, ot = 0; Object.values(att.marks || {}).forEach(m => { d += m.s === 'P' ? 1 : m.s === 'H' ? .5 : 0; ot += num(m.ot); }); return { d, ot }; }
+function wageEarned(worker, days, ot) { const mult = num((C() || {}).otMult) || 2; return r2(days * num(worker.wage) + ot * (num(worker.wage) / 8) * mult); }
+function labourCost(pid) {
+  let t = 0;
+  L('attendance').filter(a => a.projectId === pid).forEach(a => {
+    Object.entries(a.marks || {}).forEach(([wid, m]) => { const w = byId('workers', wid); if (!w) return; t += wageEarned(w, m.s === 'P' ? 1 : m.s === 'H' ? .5 : 0, num(m.ot)); });
+  });
+  return r2(t);
+}
+function stockBalance(pid, mid) { return sum(L('stock').filter(s => s.projectId === pid && s.materialId === mid), s => s.qty); }
+function poReceived(po, mid) { return sum(L('stock').filter(s => s.type === 'grn' && s.ref === po.id && s.materialId === mid), s => s.qty); }
+
+/* ============ boot ============ */
+async function boot() {
+  const hint = setTimeout(() => { S.connectNote = true; render(); }, 10000);
+  try {
+    const [db, user, dl] = await Promise.all([claude.use('db'), claude.use('user'), claude.use('downloads')]);
+    S.db = db; S.user = user; S.dl = dl;
+    if (!db || !user) { S.booting = false; clearTimeout(hint); render(); return; }
+    S.uid = await user.id();
+    try { S.isOwner = !!(await user.isOwner()); } catch (e) { }
+    try { const c = await user.can('data.write'); S.canWrite = c !== false; } catch (e) { }
+    try { const ps = await user.profiles([S.uid]); S.names[S.uid] = (ps[S.uid] && ps[S.uid].name) || ''; } catch (e) { }
+    S.view = (location.hash || '').replace('#', '') || 'dashboard';
+    S.booting = false; clearTimeout(hint);
+    db.collection('members').where('userId', '==', S.uid).onSnapshot(snap => {
+      S.mine = snap.docs.map(x => Object.assign({}, x.data(), { id: x.id }));
+      const ids = new Set(S.mine.map(m => m.companyId));
+      ids.forEach(cid => { if (!S.compUnsubs[cid]) S.compUnsubs[cid] = db.doc('companies/' + cid).onSnapshot(s => { if (s.exists) S.companies[cid] = Object.assign({}, s.data(), { id: cid }); else delete S.companies[cid]; ensureCompany(); schedule(); }, e => { }); });
+      ensureCompany(); schedule();
+    }, e => { S.err = errMsg(e); schedule(); });
+    render();
+  } catch (e) { console.error(e); S.booting = false; S.err = errMsg(e); render(); }
+}
+function ensureCompany() {
+  const avail = S.mine.filter(m => S.companies[m.companyId]);
+  if (!avail.length) { if (S.cid) { S.cid = null; unsubCompany(); } return; }
+  if (!S.cid || !avail.find(m => m.companyId === S.cid)) {
+    let want = null; try { want = localStorage.getItem('bd.cid'); } catch (e) { }
+    switchCompany((avail.find(m => m.companyId === want) || avail[0]).companyId);
+  }
+}
+function unsubCompany() { S.unsubs.forEach(u => u()); S.unsubs = []; S.d = {}; }
+function switchCompany(cid) {
+  unsubCompany(); S.cid = cid; S.pid = null;
+  try { localStorage.setItem('bd.cid', cid); } catch (e) { }
+  COLLS.forEach(c => {
+    S.unsubs.push(S.db.collection(c).where('companyId', '==', cid).onSnapshot(snap => {
+      S.d[c] = snap.docs.map(x => Object.assign({}, x.data(), { id: x.id }));
+      if (c === 'projects' || c === 'members') ensureProject();
+      schedule();
+    }, e => { S.err = errMsg(e); schedule(); }));
+  });
+}
+function ensureProject() {
+  const ps = myProjects();
+  if (S.pid && ps.find(p => p.id === S.pid)) return;
+  let want = null; try { want = localStorage.getItem('bd.pid.' + S.cid); } catch (e) { }
+  S.pid = ((ps.find(p => p.id === want) || ps[0]) || {}).id || null;
+}
+function loadNames(ids) {
+  const miss = ids.filter(i => i && S.names[i] === undefined);
+  if (!miss.length || !S.user) return;
+  miss.forEach(i => { S.names[i] = ''; });
+  S.user.profiles(miss).then(ps => { miss.forEach(i => { S.names[i] = (ps[i] && ps[i].name) || ''; }); schedule(); }).catch(() => { });
+}
+const nameOf = id => S.names[id] || ('User ' + String(id || '').slice(0, 5));
+
+/* ============ render ============ */
+let pend = false, deferred = false;
+function schedule() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && $('#main') && $('#main').contains(a)) { deferred = true; return; } render(); }); }
+document.addEventListener('focusout', () => { if (deferred) { deferred = false; setTimeout(schedule, 80); } });
+window.addEventListener('hashchange', () => { const v = (location.hash || '').replace('#', ''); if (v && v !== S.view) { S.view = v; render(); } });
+function go(v) { S.view = v; try { history.replaceState(null, '', '#' + v); } catch (e) { location.hash = v; } render(); }
+
+function render() {
+  const root = $('#app'); root.textContent = '';
+  if (S.booting) { root.appendChild(h('div', { class: 'center' }, h('div', { class: 'sub' }, 'Connecting…', S.connectNote ? ' This is taking longer than usual — check your connection.' : ''))); return; }
+  if (!S.db || !S.user) { root.appendChild(h('div', { class: 'center' }, h('div', { class: 'card welcome' }, h('h1', null, 'BuildDesk'), h('p', null, 'Please sign in to Claude to use this app. If you are signed in and still see this, ask the owner to share the page with you as a Contributor.')))); return; }
+  if (!S.cid) { root.appendChild(vWelcome()); return; }
+  const c = C(), p = P();
+  const nav = [];
+  const add = (id, label, mod, icon) => { if (!mod || canSee(mod)) nav.push([id, label, icon]); };
+  const pr = !!p;
+  if (pr) {
+    add('dashboard', 'Dashboard', 'dash', '▦'); add('tasks', 'Tasks & schedule', 'tasks', '☑'); add('reports', 'Daily reports', 'reports', '✎');
+    add('labour', 'Labour', 'labour', '👷'); add('wages', 'Wages & advances', 'wages', '₹');
+    add('procurement', 'Vendors & POs', 'procure', '🧾'); add('stores', 'Materials & stock', 'stores', '▣');
+    add('sales', 'Client billing', 'sales', '⇩'); add('purchases', 'Vendor bills', 'purchase', '⇧'); add('gst', 'GST summary', 'gst', '％');
+  }
+  add('projects', 'Projects', null, '⌂');
+  if (isAdmin()) { add('team', 'Team & roles', null, '☺'); add('company', 'Company', null, '⚙'); }
+  if (S.isOwner) add('platform', 'Platform admin', null, '★');
+  if (!nav.find(n => n[0] === S.view)) S.view = nav[0] ? nav[0][0] : 'projects';
+  const lock = lockReason();
+  const dl = trialDaysLeft();
+  const projSel = selectEl(myProjects().map(x => [x.id, x.name]), S.pid, e => { S.pid = e.target.value; try { localStorage.setItem('bd.pid.' + S.cid, S.pid); } catch (x) { } render(); });
+  const coSel = S.mine.filter(m => S.companies[m.companyId]).length > 1 ? selectEl(S.mine.filter(m => S.companies[m.companyId]).map(m => [m.companyId, S.companies[m.companyId].name]), S.cid, e => { switchCompany(e.target.value); render(); }) : h('span', { class: 'co' }, c.name);
+  const main = h('main', { id: 'main' },
+    h('div', { class: 'top' }, coSel, h('span', { class: 'sub' }, '›'), myProjects().length ? projSel : h('span', { class: 'sub' }, 'No project yet'), p ? tag(roleName(role()), 'teal') : null,
+      h('div', { class: 'sp' }), tag(PLANS[c.plan] ? PLANS[c.plan].label : cap(c.plan), c.plan === 'trial' ? 'warn' : 'ok'), h('span', { class: 'sub' }, S.names[S.uid] || 'You')),
+    lock ? h('div', { class: 'banner bad' }, lock) : (dl !== null && dl <= 7 ? h('div', { class: 'banner warn' }, 'Trial ends in ' + dl + ' day' + (dl === 1 ? '' : 's') + '. Ask the platform administrator to activate a plan.') : null),
+    S.err ? h('div', { class: 'banner bad' }, S.err) : null,
+    h('div', { class: 'content' }, view(S.view)));
+  root.appendChild(h('div', { class: 'shell' },
+    h('aside', null, h('div', { class: 'brand' }, h('i', null, '▲'), 'BuildDesk'),
+      h('div', { class: 'nav' }, nav.map(n => h('button', { class: S.view === n[0] ? 'on' : '', onclick: () => go(n[0]) }, h('span', null, n[2]), n[1])))),
+    main));
+}
+function view(v) {
+  const needP = !['projects', 'team', 'company', 'platform'].includes(v);
+  if (needP && !P()) return h('div', { class: 'card empty' }, isAdmin() ? 'Create your first project to get started.' : 'You have not been added to any project yet. Ask your company admin.');
+  switch (v) {
+    case 'dashboard': return vDashboard();
+    case 'tasks': return vTasks();
+    case 'reports': return vReports();
+    case 'labour': return vLabour();
+    case 'wages': return vWages();
+    case 'procurement': return vProcurement();
+    case 'stores': return vStores();
+    case 'sales': return vSales();
+    case 'purchases': return vPurchases();
+    case 'gst': return vGst();
+    case 'projects': return vProjects();
+    case 'team': return vTeam();
+    case 'company': return vCompany();
+    case 'platform': return vPlatform();
+  }
+  return vDashboard();
+}
+
+/* ============ welcome / onboarding ============ */
+function vWelcome() {
+  return h('div', { class: 'center' }, h('div', { class: 'welcome' },
+    h('div', { class: 'brand', style: { color: 'var(--ink)', padding: '0 0 14px' } }, h('i', { style: { color: '#fff' } }, '▲'), 'BuildDesk'),
+    h('h1', null, 'Welcome' + (S.names[S.uid] ? ', ' + S.names[S.uid].split(' ')[0] : '')),
+    h('p', { class: 'sub' }, 'Run every site, crew, purchase and GST bill in one place — one login, many projects.'),
+    h('div', { class: 'grid' },
+      h('div', { class: 'card' }, h('h3', null, 'Start a company'), h('p', { class: 'note' }, 'Set up your company, add projects, then invite your team and give each person a role per project. You get a 30-day trial.'),
+        h('button', { class: 'btn p', onclick: createCompany }, 'Create company')),
+      h('div', { class: 'card' }, h('h3', null, 'Join an existing company'), h('p', { class: 'note' }, 'Ask your company admin to add you under Team & roles. Give them this sign-in ID if they ask:'),
+        h('div', { class: 'row' }, h('code', { class: 'mono' }, S.uid || ''), h('button', { class: 'btn s', onclick: () => { try { navigator.clipboard.writeText(S.uid); toast('Copied'); } catch (e) { toast('Select and copy the ID manually'); } } }, 'Copy')),
+        h('p', { class: 'note' }, 'This page refreshes by itself once you are added.')),
+      S.isOwner ? h('div', { class: 'card' }, h('h3', null, 'Platform admin'), h('p', { class: 'note' }, 'You own this app. Manage every company, plan and usage.'), h('button', { class: 'btn', onclick: () => { S.view = 'platform'; renderPlatformOnly(); } }, 'Open platform console')) : null,
+      S.err ? h('div', { class: 'err' }, S.err) : null)));
+}
+function renderPlatformOnly() {
+  const root = $('#app'); root.textContent = '';
+  root.appendChild(h('div', { class: 'content', style: { maxWidth: '1100px', margin: '0 auto' } }, h('button', { class: 'btn s', onclick: () => render() }, '← Back'), vPlatform()));
+}
+function companyFields() {
+  return [
+    { k: 'name', label: 'Company name', req: true },
+    { k: 'gstin', label: 'GSTIN', ph: '27ABCDE1234F1Z5', hint: 'State is picked from the first two digits.', check: v => v.gstin && !GSTIN_RE.test(String(v.gstin).toUpperCase()) ? 'GSTIN format looks wrong' : '' },
+    { k: 'pan', label: 'PAN' },
+    { k: 'stateCode', label: 'State (place of business)', t: 'select', opts: [['', 'Select…'], ...STATES], check: v => !stateOf(String(v.gstin || '').toUpperCase()) && !v.stateCode ? 'Select a state or enter a valid GSTIN' : '' },
+    { k: 'phone', label: 'Phone' },
+    { k: 'address', label: 'Address', t: 'textarea' }
+  ];
+}
+function createCompany() {
+  formModal({ title: 'Create company', fields: companyFields(), values: {}, saveLabel: 'Create', onSave: async v => {
+    const id = uid8(); const now = Date.now();
+    const gstin = String(v.gstin || '').toUpperCase();
+    const sc = stateOf(gstin) || v.stateCode;
+    await S.db.doc('companies/' + id).set({ name: v.name, gstin, pan: String(v.pan || '').toUpperCase(), stateCode: sc, phone: v.phone || '', address: v.address || '', plan: 'trial', trialEnds: now + 30 * 864e5, status: 'active', otMult: 2, ownerId: S.uid, createdAt: now });
+    await S.db.doc('members/' + id + '_' + S.uid).set({ companyId: id, userId: S.uid, orgRole: 'admin', projects: {}, createdAt: now });
+  } });
+}
+
+/* ============ company & projects ============ */
+function vCompany() {
+  const c = C(), pl = PLANS[c.plan] || PLANS.trial;
+  const dl = trialDaysLeft();
+  return h('div', null, pageHead('Company', 'Profile, plan and defaults', h('button', { class: 'btn p', disabled: !writable(), onclick: () => formModal({ title: 'Edit company', fields: [...companyFields(), { k: 'otMult', label: 'Overtime pay multiple', t: 'number', hint: 'Overtime hour = hourly wage × this (2 = double rate).' }], values: c, onSave: async v => {
+      const gstin = String(v.gstin || '').toUpperCase();
+      await S.db.doc('companies/' + c.id).update({ name: v.name, gstin, pan: String(v.pan || '').toUpperCase(), stateCode: stateOf(gstin) || v.stateCode, phone: v.phone || '', address: v.address || '', otMult: num(v.otMult) || 2 });
+    } }) }, 'Edit')),
+    h('div', { class: 'grid g2' },
+      h('div', { class: 'card' }, h('h3', null, 'Profile'), kv([['Name', c.name], ['GSTIN', c.gstin || '—'], ['PAN', c.pan || '—'], ['State', stateName(c.stateCode) || '—'], ['Phone', c.phone || '—'], ['Address', c.address || '—'], ['Overtime multiple', (c.otMult || 2) + '×']])),
+      h('div', { class: 'card' }, h('h3', null, 'Plan & usage'), kv([['Plan', pl.label + (c.status === 'suspended' ? ' (suspended)' : '')], ['Trial', dl === null ? '—' : dl >= 0 ? dl + ' days left' : 'ended'], ['Projects', L('projects').length + ' of ' + pl.projects], ['Users', L('members').length + ' of ' + pl.users]]),
+        h('p', { class: 'note' }, 'Plans are activated by the platform administrator. Limits apply to projects and users.'))));
+}
+function kv(rows) { return h('table', null, h('tbody', null, rows.map(r => h('tr', null, h('td', { class: 'sub', style: { width: '40%' } }, r[0]), h('td', null, r[1]))))); }
+
+function vProjects() {
+  const c = C(), pl = PLANS[c.plan] || PLANS.trial;
+  const ps = myProjects();
+  const edit = p => formModal({ title: p ? 'Edit project' : 'New project', wide: true, values: p || { status: 'active', stateCode: c.stateCode, budget: {} },
+    fields: [
+      { k: 'name', label: 'Project name', req: true }, { k: 'code', label: 'Code (used in bill numbers)', ph: 'TWR1', req: true },
+      { k: 'location', label: 'Site location' }, { k: 'stateCode', label: 'State (place of supply)', t: 'select', opts: STATES, req: true },
+      { k: 'client', label: 'Client name' }, { k: 'clientGstin', label: 'Client GSTIN', check: v => v.clientGstin && !GSTIN_RE.test(String(v.clientGstin).toUpperCase()) ? 'Client GSTIN format looks wrong' : '' },
+      { k: 'contract', label: 'Contract value (₹, excl. GST)', t: 'number' }, { k: 'status', label: 'Status', t: 'select', opts: ['planning', 'active', 'on hold', 'completed'] },
+      { k: 'start', label: 'Start date', t: 'date' }, { k: 'end', label: 'Planned end', t: 'date' },
+      { t: 'note', text: 'Budget by cost head (₹) — used for budget vs actual on the dashboard.' },
+      { k: 'bMaterial', label: 'Material budget', t: 'number' }, { k: 'bLabour', label: 'Labour budget', t: 'number' },
+      { k: 'bSubcontract', label: 'Subcontract budget', t: 'number' }, { k: 'bOther', label: 'Equipment & other budget', t: 'number' }
+    ].map(f => f),
+    onSave: async v => {
+      if (!p && L('projects').length >= pl.projects) throw new Error('Your plan allows ' + pl.projects + ' projects. Ask the platform administrator to upgrade.');
+      v.clientGstin = String(v.clientGstin || '').toUpperCase();
+      await put('projects', Object.assign({ id: p && p.id }, v));
+    } });
+  return h('div', null, pageHead('Projects', ps.length + ' project' + (ps.length === 1 ? '' : 's'), isAdmin() ? h('button', { class: 'btn p', disabled: !writable(), onclick: () => edit(null) }, '+ New project') : null),
+    table([
+      { h: 'Project', f: p => h('div', null, h('b', null, p.name), h('div', { class: 'sub' }, p.code + ' · ' + (p.location || '—'))) },
+      { h: 'Client', f: p => p.client || '—' }, { h: 'State', f: p => stateName(p.stateCode) },
+      { h: 'Contract', num: 1, f: p => inr(p.contract) }, { h: 'Status', f: p => tag(p.status, p.status === 'active' ? 'ok' : p.status === 'completed' ? 'teal' : 'warn') },
+      { h: 'Your role', f: p => tag(roleName(isAdmin() ? 'pm' : (M().projects || {})[p.id])) },
+      { h: '', f: p => h('div', { class: 'row' }, btn('Open', async () => { S.pid = p.id; try { localStorage.setItem('bd.pid.' + S.cid, p.id); } catch (e) { } go('dashboard'); }), isAdmin() ? btn('Edit', async () => edit(p)) : null) }
+    ], ps, { empty: isAdmin() ? 'No projects yet — create one to begin.' : 'You have not been added to any project yet.' }));
+}
+
+/* ============ team ============ */
+function vTeam() {
+  const ms = L('members'), pl = PLANS[C().plan] || PLANS.trial;
+  loadNames(ms.map(m => m.userId));
+  const projs = L('projects');
+  const editMember = m => {
+    const v = JSON.parse(JSON.stringify(m)); v.projects = v.projects || {};
+    const body = h('div');
+    const draw = () => {
+      body.textContent = '';
+      body.appendChild(h('div', { class: 'fgrid' }, h('div', { class: 'full' }, h('label', null, 'Company access'), selectEl([['member', 'Member (project roles only)'], ['admin', 'Company admin (all projects, team, billing)']], v.orgRole, e => { v.orgRole = e.target.value; draw(); }))));
+      if (v.orgRole !== 'admin') {
+        body.appendChild(h('div', { class: 'note', style: { margin: '12px 0 6px' } }, 'Project access — choose a role for each project this person can see.'));
+        body.appendChild(h('div', { class: 'tw' }, h('table', null, h('tbody', null, projs.length ? projs.map(p => h('tr', null, h('td', null, p.name), h('td', null, selectEl([['', 'No access'], ...ROLES], v.projects[p.id] || '', e => { if (e.target.value) v.projects[p.id] = e.target.value; else delete v.projects[p.id]; }))))
+          : h('tr', null, h('td', { class: 'empty' }, 'Create a project first.'))))));
+      }
+    };
+    draw();
+    const mm = openModal(nameOf(m.userId), body, { foot: [h('button', { class: 'btn', onclick: () => mm.close() }, 'Cancel'), h('button', { class: 'btn p', onclick: act(async () => {
+      const admins = ms.filter(x => x.orgRole === 'admin' && x.id !== m.id);
+      if (m.orgRole === 'admin' && v.orgRole !== 'admin' && !admins.length) { toast('A company needs at least one admin.'); return; }
+      await S.db.doc('members/' + m.id).set({ companyId: S.cid, userId: m.userId, orgRole: v.orgRole, projects: v.orgRole === 'admin' ? {} : v.projects, createdAt: m.createdAt || Date.now() });
+      mm.close();
+    }) }, 'Save')] });
+  };
+  const addMember = () => {
+    const state = { id: '', pick: null }; const res = h('div', { class: 'tw', style: { marginTop: '8px', maxHeight: '220px', overflow: 'auto' } });
+    const q = h('input', { placeholder: 'Search people by name…' });
+    let tmr; const doSearch = async () => { res.textContent = ''; try { const hits = await S.user.search(q.value.trim()); (hits || []).slice(0, 12).forEach(x => res.appendChild(h('div', { style: { padding: '8px 10px', cursor: 'pointer', borderBottom: '1px solid #efece5' }, onclick: () => { state.id = x.id; manual.value = x.id; S.names[x.id] = x.name || ''; res.textContent = ''; res.appendChild(h('div', { style: { padding: '8px 10px' } }, 'Selected: ', h('b', null, x.name || x.id))); } }, x.name || x.id))); if (!res.children.length) res.appendChild(h('div', { class: 'empty' }, 'No matches')); } catch (e) { res.appendChild(h('div', { class: 'empty' }, 'Search unavailable — paste the person\'s sign-in ID below.')); } };
+    q.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(doSearch, 250); });
+    const manual = h('input', { placeholder: 'or paste sign-in ID', oninput: e => { state.id = e.target.value.trim(); } });
+    const roleSel = selectEl([['member', 'Member'], ['admin', 'Company admin']], 'member', () => { });
+    const mm = openModal('Add team member', h('div', null,
+      h('p', { class: 'note' }, 'The person must first be given access to this page by its owner (Share → Contributor). Then add them here and give them project roles.'),
+      h('label', { class: 'note' }, 'Find person'), q, res, h('label', { class: 'note', style: { display: 'block', marginTop: '10px' } }, 'Sign-in ID'), manual,
+      h('label', { class: 'note', style: { display: 'block', marginTop: '10px' } }, 'Access'), roleSel),
+      { foot: [h('button', { class: 'btn', onclick: () => mm.close() }, 'Cancel'), h('button', { class: 'btn p', onclick: act(async () => {
+        const id = (state.id || manual.value).trim(); if (!id) { toast('Choose a person first'); return; }
+        if (ms.find(x => x.userId === id)) { toast('Already a member'); return; }
+        if (ms.length >= pl.users) { toast('Your plan allows ' + pl.users + ' users.'); return; }
+        await S.db.doc('members/' + S.cid + '_' + id).set({ companyId: S.cid, userId: id, orgRole: roleSel.value, projects: {}, createdAt: Date.now() });
+        mm.close(); const m = { id: S.cid + '_' + id, userId: id, orgRole: roleSel.value, projects: {}, companyId: S.cid };
+        if (roleSel.value !== 'admin') setTimeout(() => editMember(m), 150);
+      }) }, 'Add')] });
+  };
+  return h('div', null, pageHead('Team & roles', ms.length + ' of ' + pl.users + ' users', h('button', { class: 'btn p', disabled: !writable(), onclick: addMember }, '+ Add member')),
+    h('div', { class: 'card', style: { marginBottom: '14px' } }, h('b', null, 'How logins work. '), h('span', { class: 'note' }, 'Everyone signs in with their own Claude account. Share this page with each person (Contributor access) and then add them here. A person can belong to several companies and several projects with a different role in each.')),
+    table([
+      { h: 'Person', f: m => h('div', null, h('b', null, nameOf(m.userId)), m.userId === S.uid ? h('span', { class: 'sub' }, ' (you)') : null) },
+      { h: 'Access', f: m => m.orgRole === 'admin' ? tag('Company admin', 'teal') : tag('Member') },
+      { h: 'Project roles', f: m => m.orgRole === 'admin' ? h('span', { class: 'sub' }, 'All projects') : h('div', { class: 'chips' }, Object.entries(m.projects || {}).map(([pid, r]) => { const p = byId('projects', pid); return p ? tag(p.name + ' · ' + roleName(r)) : null; }), Object.keys(m.projects || {}).length ? null : h('span', { class: 'sub' }, 'None yet')) },
+      { h: '', f: m => h('div', { class: 'row' }, btn('Edit', async () => editMember(m)), m.userId !== S.uid ? btn('Remove', async () => confirmModal('Remove ' + nameOf(m.userId) + ' from this company?', () => del('members', m.id), 'Remove'), 'd') : null) }
+    ], ms),
+    h('h3', { style: { margin: '22px 0 8px' } }, 'What each role can do'), permMatrix());
+}
+function permMatrix() {
+  const mods = [['dash', 'Dashboard'], ['tasks', 'Tasks'], ['reports', 'Daily reports'], ['labour', 'Labour & attendance'], ['wages', 'Wages & advances'], ['stores', 'Materials & stock'], ['procure', 'Vendors & POs'], ['sales', 'Client billing'], ['purchase', 'Vendor bills'], ['gst', 'GST summary']];
+  return h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Module'), ROLES.map(r => h('th', null, r[1])))),
+    h('tbody', null, mods.map(m => h('tr', null, h('td', null, m[1]), ROLES.map((r, i) => { const c = PERM[m[0]][i]; return h('td', null, c === 'w' ? tag('Edit', 'ok') : c === 'r' ? tag('View') : h('span', { class: 'sub' }, '—')); }))))));
+}
+
+/* ============ dashboard ============ */
+function vDashboard() {
+  const p = P();
+  const cb = PL('clientBills').filter(b => b.status === 'issued');
+  const billed = sum(cb, b => b.t.taxable), receivable = sum(cb, b => b.t.net) - sum(cb, b => paidOn('client', b.id));
+  const vb = PL('vendorBills'), payable = sum(vb, b => b.t.net) - sum(vb, b => paidOn('vendor', b.id));
+  const lab = labourCost(p.id);
+  const tasks = PL('tasks'), prog = tasks.length ? Math.round(sum(tasks, t => t.progress) / tasks.length) : 0;
+  const att = byId('attendance', p.id + '_' + today()); const present = att ? labourDays(att).d : 0;
+  const low = L('materials').filter(m => num(m.reorder) > 0 && stockBalance(p.id, m.id) <= num(m.reorder));
+  const kpi = (l, v, n) => h('div', { class: 'card kpi' }, h('div', { class: 'l' }, l), h('div', { class: 'v' }, v), h('div', { class: 'n' }, n || ' '));
+  const cat = c => sum(vb.filter(b => c === 'Other' ? (b.category === 'Equipment' || b.category === 'Other') : b.category === c), b => b.t.taxable);
+  const heads = [['Material', num(p.bMaterial), cat('Material')], ['Labour', num(p.bLabour), lab], ['Subcontract', num(p.bSubcontract), cat('Subcontract')], ['Equipment & other', num(p.bOther), cat('Other')]];
+  const open = tasks.filter(t => t.status !== 'done').length;
+  const recent = PL('reports').sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4);
+  return h('div', null, pageHead(p.name, [p.client || 'No client', p.location].filter(Boolean).join(' · '), tag(p.status, p.status === 'active' ? 'ok' : 'warn')),
+    h('div', { class: 'grid g4' },
+      kpi('Contract value', inrS(p.contract), 'Billed ' + inrS(billed) + (num(p.contract) ? ' (' + Math.round(billed / p.contract * 100) + '%)' : '')),
+      kpi('To collect', inrS(receivable), 'from issued client bills'), kpi('To pay vendors', inrS(payable), vb.length + ' vendor bills'),
+      kpi('Labour cost', inrS(lab), present + ' present today'), kpi('Task progress', prog + '%', open + ' open of ' + tasks.length), kpi('Low stock', String(low.length), low.length ? low.slice(0, 2).map(m => m.name).join(', ') : 'all items healthy')),
+    h('div', { class: 'grid g2', style: { marginTop: '14px' } },
+      h('div', { class: 'card' }, h('h3', null, 'Budget vs actual'), heads.map(x => { const pct = x[1] ? Math.min(100, x[2] / x[1] * 100) : 0; return h('div', { style: { margin: '10px 0' } }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', null, x[0]), h('span', { class: 'sub' }, inrS(x[2]) + ' of ' + (x[1] ? inrS(x[1]) : 'no budget'))), h('div', { class: 'bar' }, h('i', { class: x[1] && x[2] > x[1] ? 'over' : '', style: { width: pct + '%' } }))); }), h('div', { class: 'note' }, 'Actual = vendor bill taxable value by head, and labour from attendance × wage.')),
+      h('div', { class: 'card' }, h('h3', null, 'Recent site reports'), recent.length ? recent.map(r => h('div', { style: { padding: '8px 0', borderBottom: '1px solid #efece5' } }, h('b', null, fdate(r.date)), h('span', { class: 'sub' }, ' · ' + (r.weather || '') + ' · ' + (r.manpower || 0) + ' workers'), h('div', null, (r.work || '').slice(0, 140)))) : h('div', { class: 'sub' }, 'No reports yet.'))));
+}
+
+/* ============ tasks ============ */
+function vTasks() {
+  const p = P(), ed = canEdit('tasks');
+  const filt = S.tabs.taskFilter || 'all';
+  let ts = PL('tasks').sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+  const all = ts; if (filt !== 'all') ts = ts.filter(t => t.status === filt);
+  const members = L('members').map(m => [m.userId, nameOf(m.userId)]); loadNames(L('members').map(m => m.userId));
+  const edit = t => formModal({ title: t ? 'Edit task' : 'New task', values: t || { status: 'todo', priority: 'medium', progress: 0, start: today(), due: addDays(today(), 7) },
+    fields: [{ k: 'title', label: 'Task', req: true, full: true }, { k: 'assignee', label: 'Assigned to', t: 'select', opts: [['', 'Unassigned'], ...members] }, { k: 'priority', label: 'Priority', t: 'select', opts: ['low', 'medium', 'high'] },
+      { k: 'start', label: 'Start', t: 'date', req: true }, { k: 'due', label: 'Due', t: 'date', req: true, check: v => v.due < v.start ? 'Due date is before start' : '' },
+      { k: 'status', label: 'Status', t: 'select', opts: ['todo', 'doing', 'blocked', 'done'] }, { k: 'progress', label: 'Progress %', t: 'number' }, { k: 'notes', label: 'Notes', t: 'textarea' }],
+    onSave: async v => { v.progress = Math.max(0, Math.min(100, num(v.progress))); if (v.status === 'done') v.progress = 100; await put('tasks', Object.assign({ id: t && t.id, projectId: p.id }, v)); } });
+  const min = all.length ? all.map(t => t.start).sort()[0] : today(), max = all.length ? all.map(t => t.due).sort().slice(-1)[0] : today();
+  const span = Math.max(1, (new Date(max) - new Date(min)) / 864e5 + 1);
+  const gantt = all.length ? h('div', { class: 'card', style: { marginTop: '14px' } }, h('h3', null, 'Schedule · ' + fdate(min) + ' → ' + fdate(max)), h('div', { class: 'gantt' }, all.map(t => {
+    const l = (new Date(t.start) - new Date(min)) / 864e5 / span * 100, w = Math.max(1.5, ((new Date(t.due) - new Date(t.start)) / 864e5 + 1) / span * 100);
+    const late = t.status !== 'done' && t.due < today();
+    return h('div', { class: 'gr' }, h('div', { class: 't', title: t.title }, t.title), h('div', { class: 'gtrack' }, h('div', { class: 'gbar' + (late ? ' late' : ''), style: { left: l + '%', width: Math.min(w, 100 - l) + '%' } }, h('i', { style: { width: num(t.progress) + '%' } }))));
+  }))) : null;
+  return h('div', null, pageHead('Tasks & schedule', all.filter(t => t.status !== 'done').length + ' open of ' + all.length,
+    selectEl([['all', 'All'], ['todo', 'To do'], ['doing', 'In progress'], ['blocked', 'Blocked'], ['done', 'Done']], filt, e => { S.tabs.taskFilter = e.target.value; render(); }, { style: { width: '150px' } }),
+    ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New task') : null),
+    table([
+      { h: 'Task', f: t => h('div', null, h('b', null, t.title), t.due < today() && t.status !== 'done' ? h('span', { class: 'tag bad', style: { marginLeft: '6px' } }, 'overdue') : null) },
+      { h: 'Assigned', f: t => t.assignee ? nameOf(t.assignee) : '—' }, { h: 'Start', f: t => fdate(t.start) }, { h: 'Due', f: t => fdate(t.due) },
+      { h: 'Status', f: t => ed ? selectEl(['todo', 'doing', 'blocked', 'done'], t.status, async e => { try { await put('tasks', { id: t.id, status: e.target.value, progress: e.target.value === 'done' ? 100 : t.progress }); } catch (x) { toast(errMsg(x)); } }) : tag(t.status, t.status === 'done' ? 'ok' : t.status === 'blocked' ? 'bad' : '') },
+      { h: 'Progress', f: t => h('div', { style: { minWidth: '90px' } }, h('div', { class: 'bar' }, h('i', { style: { width: num(t.progress) + '%' } })), h('span', { class: 'note' }, num(t.progress) + '%')) },
+      { h: '', f: t => ed ? h('div', { class: 'row' }, btn('Edit', async () => edit(t)), btn('Delete', async () => confirmModal('Delete "' + t.title + '"?', () => del('tasks', t.id)), 'd')) : null }
+    ], ts, { empty: 'No tasks yet.' }), gantt);
+}
+
+/* ============ daily reports ============ */
+function vReports() {
+  const p = P(), ed = canEdit('reports');
+  const rs = PL('reports').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const edit = r => formModal({ title: r ? 'Edit daily report' : 'New daily report', wide: true,
+    values: r || { date: today(), weather: 'Clear', manpower: (() => { const a = byId('attendance', p.id + '_' + today()); return a ? labourDays(a).d : 0; })() },
+    fields: [{ k: 'date', label: 'Date', t: 'date', req: true }, { k: 'weather', label: 'Weather', t: 'select', opts: ['Clear', 'Cloudy', 'Light rain', 'Heavy rain', 'Hot', 'Windy'] },
+      { k: 'manpower', label: 'Workers on site', t: 'number' }, { k: 'machines', label: 'Equipment on site' },
+      { k: 'work', label: 'Work done today', t: 'textarea', req: true }, { k: 'issues', label: 'Issues / delays', t: 'textarea' }, { k: 'safety', label: 'Safety notes', t: 'textarea' }, { k: 'next', label: 'Plan for tomorrow', t: 'textarea' }],
+    onSave: async v => { await put('reports', Object.assign({ id: r && r.id, projectId: p.id }, v)); } });
+  return h('div', null, pageHead('Daily site reports', rs.length + ' reports', ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New report') : null),
+    rs.length ? rs.map(r => h('div', { class: 'card', style: { marginBottom: '10px' } },
+      h('div', { class: 'row' }, h('b', null, fdate(r.date)), tag(r.weather || '—'), h('span', { class: 'sub' }, (r.manpower || 0) + ' workers' + (r.machines ? ' · ' + r.machines : '')), h('div', { style: { flex: 1 } }), ed ? btn('Edit', async () => edit(r)) : null, ed ? btn('Delete', async () => confirmModal('Delete this report?', () => del('reports', r.id)), 'd') : null),
+      h('p', { style: { margin: '8px 0 4px', whiteSpace: 'pre-wrap' } }, r.work),
+      r.issues ? h('p', { class: 'note', style: { whiteSpace: 'pre-wrap' } }, h('b', null, 'Issues: '), r.issues) : null,
+      r.safety ? h('p', { class: 'note', style: { whiteSpace: 'pre-wrap' } }, h('b', null, 'Safety: '), r.safety) : null,
+      r.next ? h('p', { class: 'note', style: { whiteSpace: 'pre-wrap' } }, h('b', null, 'Tomorrow: '), r.next) : null)) : h('div', { class: 'card empty' }, 'No reports yet.'));
+}
+
+/* ============ labour ============ */
+function vLabour() {
+  const [bar, tab] = tabsBar('labour', [['att', 'Attendance', 'labour'], ['workers', 'Workers', 'labour']], 'att');
+  return h('div', null, pageHead('Labour', 'Attendance and worker master'), bar, tab === 'workers' ? labWorkers() : labAttendance());
+}
+function labWorkers() {
+  const ed = canEdit('labour'); const ws = L('workers').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const edit = w => formModal({ title: w ? 'Edit worker' : 'New worker', values: w || { type: 'direct', active: true, trade: 'Helper' },
+    fields: [{ k: 'name', label: 'Name', req: true }, { k: 'trade', label: 'Trade', t: 'select', opts: TRADES }, { k: 'wage', label: 'Daily wage (₹)', t: 'number', req: true }, { k: 'type', label: 'Engagement', t: 'select', opts: [['direct', 'Direct'], ['contractor', 'Through contractor']], rebuild: true },
+      { k: 'contractor', label: 'Labour contractor', show: v => v.type === 'contractor' }, { k: 'phone', label: 'Phone' }, { k: 'idNo', label: 'ID proof no. (optional)' }, { k: 'active', label: 'Active', t: 'check' }],
+    onSave: async v => { await put('workers', Object.assign({ id: w && w.id }, v)); } });
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('span', { class: 'sub' }, ws.length + ' workers (shared across all projects of this company)'), h('div', { style: { flex: 1 } }), ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New worker') : null),
+    table([{ h: 'Name', f: w => h('b', null, w.name) }, { h: 'Trade', f: w => w.trade }, { h: 'Engagement', f: w => w.type === 'contractor' ? 'Contractor: ' + (w.contractor || '—') : 'Direct' }, { h: 'Daily wage', num: 1, f: w => inr(w.wage) }, { h: 'Phone', f: w => w.phone || '—' }, { h: 'Status', f: w => tag(w.active === false ? 'inactive' : 'active', w.active === false ? '' : 'ok') },
+      { h: '', f: w => ed ? btn('Edit', async () => edit(w)) : null }], ws, { empty: 'No workers yet — add your crew.' }));
+}
+function labAttendance() {
+  const p = P(), ed = canEdit('labour');
+  const date = S.tabs.attDate || today();
+  const ws = L('workers').filter(w => w.active !== false).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const docId = p.id + '_' + date; const doc = byId('attendance', docId) || { marks: {} };
+  const save = (wid, patch) => {
+    S.attChain = S.attChain.then(async () => {
+      const cur = byId('attendance', docId) || { marks: {} };
+      const marks = Object.assign({}, cur.marks); marks[wid] = Object.assign({ s: 'A', ot: 0 }, marks[wid], patch);
+      await put('attendance', { id: docId, projectId: p.id, date, marks });
+    }).catch(e => toast(errMsg(e)));
+  };
+  const d = labourDays(doc);
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '12px' } },
+    h('input', { type: 'date', value: date, style: { width: '170px' }, onchange: e => { S.tabs.attDate = e.target.value || today(); render(); } }),
+    h('span', { class: 'sub' }, d.d + ' man-days · ' + d.ot + ' OT hrs'), h('div', { style: { flex: 1 } }),
+    ed ? h('button', { class: 'btn', onclick: act(async () => { const marks = Object.assign({}, doc.marks); ws.forEach(w => { marks[w.id] = Object.assign({ ot: 0 }, marks[w.id], { s: 'P' }); }); await put('attendance', { id: docId, projectId: p.id, date, marks }); }) }, 'Mark all present') : null),
+    ws.length ? table([{ h: 'Worker', f: w => h('div', null, h('b', null, w.name), h('div', { class: 'sub' }, w.trade + (w.type === 'contractor' ? ' · ' + (w.contractor || 'contractor') : ''))) },
+      { h: 'Attendance', f: w => { const m = doc.marks[w.id] || {}; return ed ? selectEl([['', '— not marked —'], ['P', 'Present'], ['H', 'Half day'], ['A', 'Absent']], m.s || '', e => save(w.id, { s: e.target.value || 'A' })) : (m.s ? tag({ P: 'Present', H: 'Half day', A: 'Absent' }[m.s], m.s === 'P' ? 'ok' : m.s === 'A' ? 'bad' : 'warn') : '—'); } },
+      { h: 'OT hours', f: w => { const m = doc.marks[w.id] || {}; return ed ? h('input', { type: 'number', min: 0, step: '0.5', value: num(m.ot), style: { width: '90px' }, onchange: e => save(w.id, { ot: num(e.target.value) }) }) : num(m.ot); } },
+      { h: 'Day earnings', num: 1, f: w => { const m = doc.marks[w.id]; return m ? inr(wageEarned(w, m.s === 'P' ? 1 : m.s === 'H' ? .5 : 0, num(m.ot))) : '—'; } }], ws)
+      : h('div', { class: 'card empty' }, 'Add workers in the Workers tab first.'));
+}
+
+/* ============ wages ============ */
+function vWages() {
+  const [bar, tab] = tabsBar('wages', [['sheet', 'Wage sheet', 'wages'], ['adv', 'Advances', 'wages']], 'sheet');
+  return h('div', null, pageHead('Wages & advances', 'Weekly or monthly payouts from attendance'), bar, tab === 'adv' ? wageAdvances() : wageSheet());
+}
+function wageSheet() {
+  const p = P(), ed = canEdit('wages');
+  const to = S.tabs.wTo || today(), from = S.tabs.wFrom || addDays(to, -6);
+  const rows = L('workers').map(w => {
+    let days = 0, ot = 0;
+    PL('attendance').filter(a => a.date >= from && a.date <= to).forEach(a => { const m = (a.marks || {})[w.id]; if (m) { days += m.s === 'P' ? 1 : m.s === 'H' ? .5 : 0; ot += num(m.ot); } });
+    const earned = wageEarned(w, days, ot);
+    const adv = sum(PL('advances').filter(x => x.workerId === w.id && x.date >= from && x.date <= to), x => x.amount);
+    const paid = sum(PL('wagePays').filter(x => x.workerId === w.id && x.from === from && x.to === to), x => x.amount);
+    return { w, days, ot, earned, adv, paid, net: r2(earned - adv - paid) };
+  }).filter(r => r.days || r.ot || r.adv || r.paid);
+  const pay = async r => { await put('wagePays', { projectId: p.id, workerId: r.w.id, from, to, amount: r.net, date: today() }); };
+  const tot = k => rows.reduce((t, r) => t + r[k], 0);
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '12px' } }, h('label', { class: 'sub' }, 'From'), h('input', { type: 'date', value: from, style: { width: '160px' }, onchange: e => { S.tabs.wFrom = e.target.value; render(); } }), h('label', { class: 'sub' }, 'To'), h('input', { type: 'date', value: to, style: { width: '160px' }, onchange: e => { S.tabs.wTo = e.target.value; render(); } }), h('div', { style: { flex: 1 } }),
+    h('button', { class: 'btn', onclick: () => exportCsv('wages_' + from + '_' + to + '.csv', [['Worker', 'Trade', 'Days', 'OT hrs', 'Earned', 'Advances', 'Paid', 'Net due'], ...rows.map(r => [r.w.name, r.w.trade, r.days, r.ot, r.earned, r.adv, r.paid, r.net])]) }, 'Export CSV'),
+    ed ? h('button', { class: 'btn p', onclick: act(async () => { for (const r of rows) if (r.net > 0) await pay(r); toast('Marked paid'); }) }, 'Pay all due') : null),
+    table([{ h: 'Worker', f: r => h('div', null, h('b', null, r.w.name), h('div', { class: 'sub' }, r.w.trade + ' · ' + inr(r.w.wage) + '/day')) }, { h: 'Days', num: 1, f: r => nf(r.days) }, { h: 'OT hrs', num: 1, f: r => nf(r.ot) }, { h: 'Earned', num: 1, f: r => inr(r.earned) }, { h: 'Advances', num: 1, f: r => inr(r.adv) }, { h: 'Paid', num: 1, f: r => inr(r.paid) }, { h: 'Net due', num: 1, f: r => h('b', null, inr(r.net)) },
+      { h: '', f: r => ed && r.net > 0 ? btn('Mark paid', async () => pay(r)) : (r.net <= 0 && r.paid ? tag('Paid', 'ok') : null) }], rows, { empty: 'No attendance in this period.' }),
+    rows.length ? h('div', { class: 'card', style: { marginTop: '12px', textAlign: 'right' } }, 'Earned ', h('b', null, inr(tot('earned'))), ' · Advances ', h('b', null, inr(tot('adv'))), ' · Net due ', h('b', null, inr(tot('net')))) : null);
+}
+function wageAdvances() {
+  const p = P(), ed = canEdit('wages');
+  const ws = L('workers').map(w => [w.id, w.name]);
+  const rows = PL('advances').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('span', { class: 'sub' }, 'Advances are deducted from the wage sheet of the period they fall in.'), h('div', { style: { flex: 1 } }), ed ? h('button', { class: 'btn p', onclick: () => formModal({ title: 'Record advance', values: { date: today() }, fields: [{ k: 'workerId', label: 'Worker', t: 'select', opts: [['', 'Select…'], ...ws], req: true }, { k: 'date', label: 'Date', t: 'date', req: true }, { k: 'amount', label: 'Amount (₹)', t: 'number', req: true }, { k: 'note', label: 'Note' }], onSave: async v => { if (num(v.amount) <= 0) throw new Error('Amount must be more than zero'); await put('advances', Object.assign({ projectId: p.id }, v)); } }) }, '+ Advance') : null),
+    table([{ h: 'Date', f: a => fdate(a.date) }, { h: 'Worker', f: a => (byId('workers', a.workerId) || {}).name || '—' }, { h: 'Note', f: a => a.note || '' }, { h: 'Amount', num: 1, f: a => inr(a.amount) }, { h: '', f: a => ed ? btn('Delete', async () => confirmModal('Delete this advance?', () => del('advances', a.id)), 'd') : null }], rows, { empty: 'No advances recorded.' }));
+}
+
+/* ============ procurement ============ */
+function vProcurement() {
+  const [bar, tab] = tabsBar('proc', [['po', 'Purchase orders', 'procure'], ['vendors', 'Vendors', 'procure']], 'po');
+  return h('div', null, pageHead('Vendors & purchase orders', 'Requisition to receipt'), bar, tab === 'vendors' ? procVendors() : procPOs());
+}
+function procVendors() {
+  const ed = canEdit('procure'); const vs = L('vendors').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const edit = v0 => formModal({ title: v0 ? 'Edit vendor' : 'New vendor', values: v0 || { terms: 30 },
+    fields: [{ k: 'name', label: 'Vendor name', req: true }, { k: 'gstin', label: 'GSTIN', check: v => v.gstin && !GSTIN_RE.test(String(v.gstin).toUpperCase()) ? 'GSTIN format looks wrong' : '', on: v => { const s = stateOf(v.gstin); if (s) v.stateCode = s; } },
+      { k: 'stateCode', label: 'State', t: 'select', opts: [['', 'Select…'], ...STATES], check: v => !stateOf(String(v.gstin || '').toUpperCase()) && !v.stateCode ? 'Select a state or enter a valid GSTIN' : '', hint: 'Decides CGST+SGST vs IGST. Picked from GSTIN if left blank.' }, { k: 'terms', label: 'Payment terms (days)', t: 'number' }, { k: 'contact', label: 'Contact person' }, { k: 'phone', label: 'Phone' }, { k: 'address', label: 'Address', t: 'textarea' }],
+    onSave: async v => { v.gstin = String(v.gstin || '').toUpperCase(); if (stateOf(v.gstin)) v.stateCode = stateOf(v.gstin); await put('vendors', Object.assign({ id: v0 && v0.id }, v)); } });
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('div', { style: { flex: 1 } }), ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New vendor') : null),
+    table([{ h: 'Vendor', f: v => h('b', null, v.name) }, { h: 'GSTIN', f: v => v.gstin || '—' }, { h: 'State', f: v => stateName(v.stateCode) }, { h: 'Terms', f: v => (v.terms || 0) + ' days' }, { h: 'Contact', f: v => [v.contact, v.phone].filter(Boolean).join(' · ') || '—' },
+      { h: '', f: v => ed ? h('div', { class: 'row' }, btn('Edit', async () => edit(v)), btn('Delete', async () => confirmModal('Delete vendor "' + v.name + '"?', () => del('vendors', v.id)), 'd')) : null }], vs, { empty: 'No vendors yet.' }));
+}
+function poCalc(po) { const v = byId('vendors', po.vendorId); return calcLines(po.lines, vendorIntra(v, P())); }
+function procPOs() {
+  const p = P(), ed = canEdit('procure'), stores = canEdit('stores'), pm = role() === 'pm';
+  const pos = PL('pos').sort((a, b) => (b.no || '').localeCompare(a.no || ''));
+  const mats = L('materials'), vendors = L('vendors');
+  const edit = po => {
+    if (!vendors.length || !mats.length) { toast('Add at least one vendor and one material first.'); return; }
+    formModal({ title: po ? 'Edit ' + po.no : 'New purchase order', wide: true, values: po || { date: today(), lines: [{}] },
+      fields: [{ k: 'vendorId', label: 'Vendor', t: 'select', opts: [['', 'Select…'], ...vendors.map(v => [v.id, v.name])], req: true, on: () => { } }, { k: 'date', label: 'PO date', t: 'date', req: true }, { k: 'delivery', label: 'Delivery by', t: 'date' }, { k: 'terms', label: 'Terms / notes' },
+        { k: 'lines', t: 'lines', label: 'Items', req: true, newRow: () => ({ qty: 1 }),
+          cols: [{ k: 'materialId', label: 'Material', t: 'select', opts: [['', 'Select…'], ...mats.map(m => [m.id, m.name])], pick: (row, id) => { const m = byId('materials', id); if (m) { row.unit = m.unit; row.gst = m.gst; row.hsn = m.hsn; } } }, { k: 'unit', label: 'Unit', t: 'readonly' }, { k: 'qty', label: 'Qty', t: 'number', w: '80px' }, { k: 'rate', label: 'Rate (₹)', t: 'number', w: '90px' }, { k: 'gst', label: 'GST %', t: 'select', opts: GST_RATES } ],
+          totals: v => { const c = calcLines(v.lines, vendorIntra(byId('vendors', v.vendorId), p)); return 'Taxable ' + inr(c.taxable) + ' · GST ' + inr(c.tax) + ' · Total ' + inr(c.gross); } }],
+      onSave: async v => { v.lines = v.lines.filter(l => l.materialId && num(l.qty) > 0); if (!v.lines.length) throw new Error('Add at least one item with a quantity'); v.lines.forEach(l => { l.qty = num(l.qty); l.rate = num(l.rate); l.gst = num(l.gst); });
+        const no = po ? po.no : 'PO-' + (p.code || 'P') + '-' + pad(PL('pos').length + 1);
+        await put('pos', Object.assign({ id: po && po.id, projectId: p.id, no, status: po ? po.status : 'draft' }, v)); } });
+  };
+  const receive = po => {
+    const lines = po.lines.map(l => ({ materialId: l.materialId, ordered: l.qty, got: poReceived(po, l.materialId), recv: 0 })).map(l => Object.assign(l, { recv: Math.max(0, l.ordered - l.got) }));
+    formModal({ title: 'Goods receipt · ' + po.no, values: { date: today(), lines }, fields: [{ k: 'date', label: 'Received on', t: 'date', req: true }, { k: 'challan', label: 'Challan / invoice no.' },
+      { k: 'lines', t: 'lines', label: 'Quantities received now', cols: [{ k: 'materialId', label: 'Material', t: 'select', opts: mats.map(m => [m.id, m.name]) }, { k: 'ordered', label: 'Ordered', t: 'readonly' }, { k: 'got', label: 'Already received', t: 'readonly' }, { k: 'recv', label: 'Receive now', t: 'number', w: '90px' }] }],
+      onSave: async v => {
+        let any = false;
+        for (const l of v.lines) { if (num(l.recv) > 0) { any = true; await put('stock', { projectId: p.id, materialId: l.materialId, qty: num(l.recv), type: 'grn', ref: po.id, date: v.date, note: 'GRN ' + po.no + (v.challan ? ' / ' + v.challan : '') }); } }
+        if (!any) throw new Error('Enter a quantity to receive');
+        const done = po.lines.every(l => poReceived(po, l.materialId) + num((v.lines.find(x => x.materialId === l.materialId) || {}).recv) >= l.qty);
+        await put('pos', { id: po.id, status: done ? 'received' : 'partial' });
+      } });
+  };
+  const stTag = s => tag(s, s === 'received' ? 'ok' : s === 'approved' ? 'teal' : s === 'partial' ? 'warn' : s === 'cancelled' ? 'bad' : '');
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('div', { style: { flex: 1 } }), ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New PO') : null),
+    table([{ h: 'PO', f: o => h('div', null, h('b', null, o.no), h('div', { class: 'sub' }, fdate(o.date))) }, { h: 'Vendor', f: o => (byId('vendors', o.vendorId) || {}).name || '—' }, { h: 'Items', f: o => o.lines.length }, { h: 'Total', num: 1, f: o => inr(poCalc(o).gross) }, { h: 'Status', f: o => stTag(o.status) },
+      { h: '', f: o => h('div', { class: 'row' }, btn('View', async () => viewPO(o)), ed && o.status === 'draft' ? btn('Edit', async () => edit(o)) : null, pm && o.status === 'draft' && writable() ? btn('Approve', async () => put('pos', { id: o.id, status: 'approved' }), 'p') : null, stores && (o.status === 'approved' || o.status === 'partial') ? btn('Receive goods', async () => receive(o), 'p') : null, ed && o.status === 'draft' ? btn('Delete', async () => confirmModal('Delete ' + o.no + '?', () => del('pos', o.id)), 'd') : null) }], pos, { empty: 'No purchase orders yet.' }));
+}
+function viewPO(o) {
+  const c = poCalc(o), v = byId('vendors', o.vendorId) || {};
+  openModal(o.no, h('div', null, h('div', { class: 'row', style: { marginBottom: '8px' } }, h('b', null, v.name || '—'), h('span', { class: 'sub' }, fdate(o.date)), tag(o.status)), o.terms ? h('p', { class: 'note' }, o.terms) : null,
+    table([{ h: 'Material', f: l => (byId('materials', l.materialId) || {}).name || '—' }, { h: 'Qty', num: 1, f: l => nf(l.qty) + ' ' + (l.unit || '') }, { h: 'Received', num: 1, f: l => nf(poReceived(o, l.materialId)) }, { h: 'Rate', num: 1, f: l => inr(l.rate) }, { h: 'GST', num: 1, f: l => l.gst + '%' }, { h: 'Amount', num: 1, f: l => inr(l.qty * l.rate) }], o.lines),
+    taxBlock(c)), { wide: true });
+}
+function taxBlock(c, extra) {
+  const rows = [['Taxable value', c.taxable]]; if (c.intra) { rows.push(['CGST', c.cgst], ['SGST', c.sgst]); } else rows.push(['IGST', c.igst]); rows.push(['Invoice total', c.gross]);
+  (extra || []).forEach(x => rows.push(x));
+  return h('table', { style: { marginTop: '10px', width: '320px', marginLeft: 'auto' } }, h('tbody', null, rows.map((r, i) => h('tr', null, h('td', { class: i === rows.length - 1 ? '' : 'sub' }, r[0]), h('td', { class: 'num' }, i === rows.length - 1 ? h('b', null, inr(r[1])) : inr(r[1]))))));
+}
+
+/* ============ stores ============ */
+function vStores() {
+  const [bar, tab] = tabsBar('stores', [['stock', 'Stock', 'stores'], ['mats', 'Material master', 'stores'], ['log', 'Movements', 'stores']], 'stock');
+  return h('div', null, pageHead('Materials & stock', 'Per-project inventory'), bar, tab === 'mats' ? storeMats() : tab === 'log' ? storeLog() : storeStock());
+}
+function storeStock() {
+  const p = P(), ed = canEdit('stores'); const mats = L('materials').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const move = (m, kind) => formModal({ title: (kind === 'issue' ? 'Issue to site: ' : 'Adjust stock: ') + m.name, values: { date: today(), qty: '' },
+    fields: [{ k: 'qty', label: kind === 'issue' ? 'Quantity issued (' + m.unit + ')' : 'Quantity (+ add / − remove)', t: 'number', req: true }, { k: 'date', label: 'Date', t: 'date', req: true }, { k: 'taskId', label: 'Used for task (optional)', t: 'select', opts: [['', '—'], ...PL('tasks').map(t => [t.id, t.title])] }, { k: 'note', label: 'Note' }],
+    onSave: async v => { let q = num(v.qty); if (!q) throw new Error('Enter a quantity'); if (kind === 'issue') { q = -Math.abs(q); if (stockBalance(p.id, m.id) + q < 0) throw new Error('Only ' + nf(stockBalance(p.id, m.id)) + ' ' + m.unit + ' in stock'); } await put('stock', { projectId: p.id, materialId: m.id, qty: q, type: kind, date: v.date, taskId: v.taskId || '', note: v.note || '' }); } });
+  return table([{ h: 'Material', f: m => h('b', null, m.name) }, { h: 'In stock', num: 1, f: m => nf(stockBalance(p.id, m.id)) + ' ' + m.unit }, { h: 'Reorder at', num: 1, f: m => m.reorder ? nf(m.reorder) : '—' },
+    { h: 'Status', f: m => num(m.reorder) > 0 && stockBalance(p.id, m.id) <= num(m.reorder) ? tag('Low', 'bad') : tag('OK', 'ok') },
+    { h: '', f: m => ed ? h('div', { class: 'row' }, btn('Issue', async () => move(m, 'issue'), 'p'), btn('Adjust', async () => move(m, 'adjust'))) : null }], mats, { empty: 'Add materials in the Material master tab.' });
+}
+function storeMats() {
+  const ed = canEdit('stores'); const mats = L('materials').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const edit = m => formModal({ title: m ? 'Edit material' : 'New material', values: m || { unit: 'nos', gst: 18 }, fields: [{ k: 'name', label: 'Material', req: true }, { k: 'unit', label: 'Unit', t: 'select', opts: UNITS }, { k: 'hsn', label: 'HSN code' }, { k: 'gst', label: 'GST %', t: 'select', opts: GST_RATES }, { k: 'reorder', label: 'Reorder level', t: 'number' }], onSave: async v => { v.gst = num(v.gst); await put('materials', Object.assign({ id: m && m.id }, v)); } });
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('span', { class: 'sub' }, 'Shared across the company.'), h('div', { style: { flex: 1 } }), ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New material') : null),
+    table([{ h: 'Material', f: m => h('b', null, m.name) }, { h: 'Unit', f: m => m.unit }, { h: 'HSN', f: m => m.hsn || '—' }, { h: 'GST', num: 1, f: m => m.gst + '%' }, { h: 'Reorder', num: 1, f: m => m.reorder || '—' }, { h: '', f: m => ed ? btn('Edit', async () => edit(m)) : null }], mats, { empty: 'No materials yet.' }));
+}
+function storeLog() {
+  const rows = PL('stock').sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 100);
+  return table([{ h: 'Date', f: s => fdate(s.date) }, { h: 'Material', f: s => (byId('materials', s.materialId) || {}).name || '—' }, { h: 'Type', f: s => tag(s.type, s.qty > 0 ? 'ok' : 'warn') }, { h: 'Qty', num: 1, f: s => (s.qty > 0 ? '+' : '') + nf(s.qty) }, { h: 'Note', f: s => s.note || '' }, { h: 'By', f: s => nameOf(s.createdBy) }], rows, { empty: 'No stock movements yet.' });
+}
+
+/* ============ client billing ============ */
+function vSales() {
+  const [bar, tab] = tabsBar('sales', [['bills', 'Client bills', 'sales'], ['rcpt', 'Receipts', 'sales']], 'bills');
+  return h('div', null, pageHead('Client billing', 'Running account bills with GST, retention and TDS'), bar, tab === 'rcpt' ? receipts() : clientBills());
+}
+function clientBills() {
+  const p = P(), c = C(), ed = canEdit('sales'), isClient = role() === 'client';
+  let bills = PL('clientBills').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (isClient) bills = bills.filter(b => b.status === 'issued');
+  const edit = b => formModal({ title: b ? 'Edit ' + b.no : 'New client bill', wide: true, values: b || { date: today(), retPct: 5, tdsPct: 2, advRec: 0, lines: [{ hsn: '9954', unit: 'job', gst: 18, qty: 1 }] },
+    fields: [{ k: 'date', label: 'Bill date', t: 'date', req: true }, { k: 'period', label: 'Work period / description' },
+      { k: 'lines', t: 'lines', label: 'Work done this bill', req: true, newRow: () => ({ hsn: '9954', unit: 'job', gst: 18, qty: 1 }),
+        cols: [{ k: 'desc', label: 'Description', w: '200px' }, { k: 'hsn', label: 'HSN/SAC', w: '80px' }, { k: 'unit', label: 'Unit', t: 'select', opts: UNITS }, { k: 'qty', label: 'Qty', t: 'number', w: '80px' }, { k: 'rate', label: 'Rate (₹)', t: 'number', w: '100px' }, { k: 'gst', label: 'GST %', t: 'select', opts: GST_RATES }],
+        totals: v => { const t = calcClient(v, p, c); return 'Taxable ' + inr(t.taxable) + ' · GST ' + inr(t.tax) + ' · Net receivable ' + inr(t.net); } },
+      { k: 'retPct', label: 'Retention held %', t: 'number' }, { k: 'tdsPct', label: 'TDS deducted by client %', t: 'number' }, { k: 'advRec', label: 'Advance recovery (₹)', t: 'number' }, { k: 'notes', label: 'Notes', t: 'textarea' },
+      { t: 'note', text: 'GST is ' + (c.stateCode && c.stateCode === p.stateCode ? 'CGST + SGST (supplier and place of supply are both ' + stateName(p.stateCode) + ')' : 'IGST (supplier in ' + (stateName(c.stateCode) || 'unset state') + ', place of supply ' + stateName(p.stateCode) + ')') + '.' }],
+    onSave: async v => { v.lines = v.lines.filter(l => l.desc && num(l.qty) * num(l.rate) !== 0); if (!v.lines.length) throw new Error('Add at least one line with a description, quantity and rate');
+      v.lines.forEach(l => { l.qty = num(l.qty); l.rate = num(l.rate); l.gst = num(l.gst); });
+      const no = b ? b.no : (p.code || 'P') + '/RA-' + pad(PL('clientBills').length + 1, 3);
+      await put('clientBills', Object.assign({ id: b && b.id, projectId: p.id, no, status: b ? b.status : 'draft' }, v, { t: calcClient(v, p, c) })); } });
+  const open = b => {
+    const t = b.t, paid = paidOn('client', b.id);
+    const m = openModal('Tax invoice ' + b.no, h('div', null,
+      h('div', { class: 'row', style: { marginBottom: '10px', justifyContent: 'space-between', alignItems: 'flex-start' } }, h('div', null, h('b', null, c.name), h('div', { class: 'note' }, 'GSTIN ' + (c.gstin || '—') + ' · ' + stateName(c.stateCode))), h('div', { style: { textAlign: 'right' } }, tag(b.status, b.status === 'issued' ? 'ok' : b.status === 'cancelled' ? 'bad' : ''), h('div', { class: 'note' }, fdate(b.date)))),
+      h('div', { class: 'note', style: { marginBottom: '8px' } }, 'Bill to: ' + (p.client || '—') + (p.clientGstin ? ' · GSTIN ' + p.clientGstin : '') + ' · Place of supply: ' + stateName(p.stateCode) + (b.period ? ' · ' + b.period : '')),
+      table([{ h: 'Description', f: l => l.desc }, { h: 'HSN/SAC', f: l => l.hsn || '' }, { h: 'Qty', num: 1, f: l => nf(l.qty) + ' ' + (l.unit || '') }, { h: 'Rate', num: 1, f: l => inr(l.rate) }, { h: 'GST', num: 1, f: l => l.gst + '%' }, { h: 'Amount', num: 1, f: l => inr(l.qty * l.rate) }], b.lines),
+      taxBlock(t, [['Less retention (' + num(b.retPct) + '%)', -t.ret], ['Less TDS (' + num(b.tdsPct) + '%)', -t.tds], ['Less advance recovery', -t.adv], ['Net receivable', t.net]].map(r => r)),
+      b.status === 'issued' ? h('div', { class: 'note', style: { textAlign: 'right', marginTop: '6px' } }, 'Received ' + inr(paid) + ' · Outstanding ' + inr(t.net - paid)) : null),
+      { wide: true, foot: [h('button', { class: 'btn', onclick: () => m.close() }, 'Close'),
+        ed && b.status === 'draft' ? h('button', { class: 'btn p', onclick: act(async () => { await put('clientBills', { id: b.id, status: 'issued', issuedAt: Date.now() }); m.close(); toast(b.no + ' issued'); }) }, 'Issue invoice') : null,
+        ed && b.status === 'issued' ? h('button', { class: 'btn', onclick: () => { m.close(); recordPayment('client', b); } }, 'Record receipt') : null] });
+  };
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('div', { style: { flex: 1 } }), ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New bill') : null),
+    table([{ h: 'Bill', f: b => h('div', null, h('b', null, b.no), h('div', { class: 'sub' }, fdate(b.date))) }, { h: 'Taxable', num: 1, f: b => inr(b.t.taxable) }, { h: 'GST', num: 1, f: b => inr(b.t.tax) }, { h: 'Net receivable', num: 1, f: b => inr(b.t.net) },
+      { h: 'Received', num: 1, f: b => inr(paidOn('client', b.id)) }, { h: 'Status', f: b => { const out = b.t.net - paidOn('client', b.id); return b.status === 'issued' ? tag(out <= 0.5 ? 'paid' : paidOn('client', b.id) > 0 ? 'part paid' : 'unpaid', out <= 0.5 ? 'ok' : 'warn') : tag(b.status, b.status === 'cancelled' ? 'bad' : ''); } },
+      { h: '', f: b => h('div', { class: 'row' }, btn('Open', async () => open(b)), ed && b.status === 'draft' ? btn('Edit', async () => edit(b)) : null, ed && b.status === 'draft' ? btn('Delete', async () => confirmModal('Delete draft ' + b.no + '?', () => del('clientBills', b.id)), 'd') : null, ed && b.status === 'issued' && !paidOn('client', b.id) ? btn('Cancel bill', async () => confirmModal('Cancel ' + b.no + '? It will be removed from receivables and the GST summary.', () => put('clientBills', { id: b.id, status: 'cancelled' }), 'Cancel bill'), 'd') : null) }], bills, { empty: 'No bills yet — create your first running account bill.' }));
+}
+function recordPayment(type, bill) {
+  const p = P(); const out = bill.t.net - paidOn(type, bill.id);
+  formModal({ title: (type === 'client' ? 'Record receipt · ' : 'Record payment · ') + (bill.no || bill.invoiceNo), values: { date: today(), amount: r2(out), mode: 'Bank transfer' },
+    fields: [{ k: 'amount', label: 'Amount (₹)', t: 'number', req: true, hint: 'Outstanding: ' + inr(out) }, { k: 'date', label: 'Date', t: 'date', req: true }, { k: 'mode', label: 'Mode', t: 'select', opts: ['Bank transfer', 'Cheque', 'Cash', 'UPI'] }, { k: 'ref', label: 'Reference / UTR' }],
+    onSave: async v => { if (num(v.amount) <= 0) throw new Error('Amount must be more than zero'); if (num(v.amount) > out + 0.5) throw new Error('Amount is more than the outstanding ' + inr(out)); await put('payments', Object.assign({ projectId: p.id, billType: type, billId: bill.id, direction: type === 'client' ? 'in' : 'out' }, v, { amount: num(v.amount) })); } });
+}
+function receipts() { return payTable('in'); }
+function payTable(dir) {
+  const ed = canEdit(dir === 'in' ? 'sales' : 'purchase');
+  const rows = PL('payments').filter(x => x.direction === dir).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const bill = x => x.billType === 'client' ? byId('clientBills', x.billId) : byId('vendorBills', x.billId);
+  return table([{ h: 'Date', f: x => fdate(x.date) }, { h: dir === 'in' ? 'Against bill' : 'Against invoice', f: x => { const b = bill(x); return b ? (b.no || b.invoiceNo) : '—'; } }, { h: dir === 'in' ? 'From' : 'To', f: x => { const b = bill(x); return dir === 'in' ? (P().client || '—') : ((b && (byId('vendors', b.vendorId) || {}).name) || '—'); } }, { h: 'Mode', f: x => x.mode + (x.ref ? ' · ' + x.ref : '') }, { h: 'Amount', num: 1, f: x => inr(x.amount) }, { h: '', f: x => ed ? btn('Delete', async () => confirmModal('Delete this entry?', () => del('payments', x.id)), 'd') : null }], rows, { empty: dir === 'in' ? 'No receipts yet.' : 'No payments yet.' });
+}
+
+/* ============ vendor bills ============ */
+function vPurchases() {
+  const [bar, tab] = tabsBar('purch', [['bills', 'Vendor bills', 'purchase'], ['pay', 'Payments made', 'purchase']], 'bills');
+  return h('div', null, pageHead('Vendor bills & payments', 'Purchase invoices, input GST and payables'), bar, tab === 'pay' ? payTable('out') : vendorBills());
+}
+function vendorBills() {
+  const p = P(), ed = canEdit('purchase'); const vendors = L('vendors');
+  const bills = PL('vendorBills').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const edit = b => {
+    if (!vendors.length) { toast('Add a vendor first (Vendors & POs).'); return; }
+    formModal({ title: b ? 'Edit vendor bill' : 'New vendor bill', values: b || { date: today(), category: 'Material', gst: 18, tdsPct: 0 },
+      fields: [{ k: 'vendorId', label: 'Vendor', t: 'select', opts: [['', 'Select…'], ...vendors.map(v => [v.id, v.name])], req: true }, { k: 'invoiceNo', label: 'Vendor invoice no.', req: true }, { k: 'date', label: 'Invoice date', t: 'date', req: true }, { k: 'due', label: 'Due date', t: 'date' },
+        { k: 'category', label: 'Cost head', t: 'select', opts: BILL_CATS }, { k: 'poId', label: 'Against PO (optional)', t: 'select', opts: [['', '—'], ...PL('pos').map(o => [o.id, o.no])] },
+        { k: 'taxable', label: 'Taxable value (₹)', t: 'number', req: true }, { k: 'gst', label: 'GST %', t: 'select', opts: GST_RATES }, { k: 'tdsPct', label: 'TDS deducted %', t: 'number' }, { k: 'desc', label: 'Description', t: 'textarea' }],
+      onSave: async v => { v.gst = num(v.gst); v.taxable = num(v.taxable); if (v.taxable <= 0) throw new Error('Taxable value must be more than zero'); const vend = byId('vendors', v.vendorId); await put('vendorBills', Object.assign({ id: b && b.id, projectId: p.id }, v, { t: calcVendorBill(v, vend, p) })); } });
+  };
+  return h('div', null, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('div', { style: { flex: 1 } }), ed ? h('button', { class: 'btn p', onclick: () => edit(null) }, '+ New vendor bill') : null),
+    table([{ h: 'Invoice', f: b => h('div', null, h('b', null, b.invoiceNo), h('div', { class: 'sub' }, fdate(b.date) + (b.due ? ' · due ' + fdate(b.due) : ''))) }, { h: 'Vendor', f: b => (byId('vendors', b.vendorId) || {}).name || '—' }, { h: 'Head', f: b => b.category },
+      { h: 'Taxable', num: 1, f: b => inr(b.t.taxable) }, { h: 'GST (ITC)', num: 1, f: b => inr(b.t.tax) }, { h: 'Net payable', num: 1, f: b => inr(b.t.net) }, { h: 'Paid', num: 1, f: b => inr(paidOn('vendor', b.id)) },
+      { h: 'Status', f: b => { const o = b.t.net - paidOn('vendor', b.id); return o <= 0.5 ? tag('paid', 'ok') : paidOn('vendor', b.id) > 0 ? tag('part paid', 'warn') : (b.due && b.due < today() ? tag('overdue', 'bad') : tag('unpaid', 'warn')); } },
+      { h: '', f: b => ed ? h('div', { class: 'row' }, b.t.net - paidOn('vendor', b.id) > 0.5 ? btn('Pay', async () => recordPayment('vendor', b), 'p') : null, !paidOn('vendor', b.id) ? btn('Edit', async () => edit(b)) : null, !paidOn('vendor', b.id) ? btn('Delete', async () => confirmModal('Delete this bill?', () => del('vendorBills', b.id)), 'd') : null) : null }], bills, { empty: 'No vendor bills yet.' }));
+}
+
+/* ============ GST summary ============ */
+function vGst() {
+  const p = P(); const now = new Date();
+  const from = S.tabs.gFrom || (now.getFullYear() + '-' + pad(now.getMonth() + 1, 2) + '-01'), to = S.tabs.gTo || today();
+  const out = PL('clientBills').filter(b => b.status === 'issued' && b.date >= from && b.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+  const inn = PL('vendorBills').filter(b => b.date >= from && b.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+  const T = (arr, k) => r2(sum(arr, b => b.t[k]));
+  const net = { cgst: r2(T(out, 'cgst') - T(inn, 'cgst')), sgst: r2(T(out, 'sgst') - T(inn, 'sgst')), igst: r2(T(out, 'igst') - T(inn, 'igst')) };
+  const sumRow = (label, arr) => h('tr', null, h('td', null, h('b', null, label)), ['taxable', 'cgst', 'sgst', 'igst'].map(k => h('td', { class: 'num' }, inr(T(arr, k)))));
+  return h('div', null, pageHead('GST summary', p.name + ' · output tax on issued client bills, input credit on vendor bills'),
+    h('div', { class: 'row', style: { marginBottom: '12px' } }, h('label', { class: 'sub' }, 'From'), h('input', { type: 'date', value: from, style: { width: '160px' }, onchange: e => { S.tabs.gFrom = e.target.value; render(); } }), h('label', { class: 'sub' }, 'To'), h('input', { type: 'date', value: to, style: { width: '160px' }, onchange: e => { S.tabs.gTo = e.target.value; render(); } }), h('div', { style: { flex: 1 } }),
+      h('button', { class: 'btn', onclick: () => exportCsv('gst_outward_' + from + '_' + to + '.csv', [['Invoice', 'Date', 'Client GSTIN', 'Place of supply', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total'], ...out.map(b => [b.no, b.date, p.clientGstin || '', stateName(p.stateCode), b.t.taxable, b.t.cgst, b.t.sgst, b.t.igst, b.t.gross])]) }, 'Export outward CSV'),
+      h('button', { class: 'btn', onclick: () => exportCsv('gst_inward_' + from + '_' + to + '.csv', [['Invoice', 'Date', 'Vendor', 'Vendor GSTIN', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total'], ...inn.map(b => { const v = byId('vendors', b.vendorId) || {}; return [b.invoiceNo, b.date, v.name || '', v.gstin || '', b.t.taxable, b.t.cgst, b.t.sgst, b.t.igst, b.t.gross]; })]) }, 'Export inward CSV')),
+    h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th'), h('th', { class: 'num' }, 'Taxable'), h('th', { class: 'num' }, 'CGST'), h('th', { class: 'num' }, 'SGST'), h('th', { class: 'num' }, 'IGST'))),
+      h('tbody', null, sumRow('Output tax (client bills)', out), sumRow('Input tax credit (vendor bills)', inn), h('tr', null, h('td', null, h('b', null, 'Net GST payable / (credit)')), h('td'), ['cgst', 'sgst', 'igst'].map(k => h('td', { class: 'num' }, h('b', { style: { color: net[k] < 0 ? 'var(--ok)' : 'inherit' } }, inr(net[k])))))))),
+    h('p', { class: 'note' }, 'Indicative working only. Check ITC eligibility, reverse charge and filing with your tax advisor before returns.'),
+    h('h3', { style: { margin: '18px 0 8px' } }, 'Outward supplies'), table([{ h: 'Invoice', f: b => b.no }, { h: 'Date', f: b => fdate(b.date) }, { h: 'Taxable', num: 1, f: b => inr(b.t.taxable) }, { h: 'CGST', num: 1, f: b => inr(b.t.cgst) }, { h: 'SGST', num: 1, f: b => inr(b.t.sgst) }, { h: 'IGST', num: 1, f: b => inr(b.t.igst) }], out, { empty: 'No issued bills in this period.' }),
+    h('h3', { style: { margin: '18px 0 8px' } }, 'Inward supplies'), table([{ h: 'Invoice', f: b => b.invoiceNo }, { h: 'Vendor', f: b => (byId('vendors', b.vendorId) || {}).name || '—' }, { h: 'Date', f: b => fdate(b.date) }, { h: 'Taxable', num: 1, f: b => inr(b.t.taxable) }, { h: 'CGST', num: 1, f: b => inr(b.t.cgst) }, { h: 'SGST', num: 1, f: b => inr(b.t.sgst) }, { h: 'IGST', num: 1, f: b => inr(b.t.igst) }], inn, { empty: 'No vendor bills in this period.' }));
+}
+
+/* ============ platform admin (app owner) ============ */
+function ensurePlatform() {
+  if (S.pf) return; S.pf = { companies: [], members: [], projects: [] };
+  ['companies', 'members', 'projects'].forEach(c => S.db.collection(c).onSnapshot(snap => { S.pf[c] = snap.docs.map(x => Object.assign({}, x.data(), { id: x.id })); schedule(); }, e => { }));
+}
+function vPlatform() {
+  if (!S.isOwner) return h('div', { class: 'card empty' }, 'Only the app owner can open this.');
+  ensurePlatform();
+  const cs = S.pf.companies.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return h('div', null, pageHead('Platform admin', cs.length + ' companies on BuildDesk'),
+    table([{ h: 'Company', f: c => h('div', null, h('b', null, c.name), h('div', { class: 'sub' }, (c.gstin || 'no GSTIN') + ' · ' + (stateName(c.stateCode) || ''))) }, { h: 'Created', f: c => c.createdAt ? fdate(new Date(c.createdAt).toISOString().slice(0, 10)) : '—' },
+      { h: 'Users', num: 1, f: c => S.pf.members.filter(m => m.companyId === c.id).length }, { h: 'Projects', num: 1, f: c => S.pf.projects.filter(m => m.companyId === c.id).length },
+      { h: 'Plan', f: c => selectEl(Object.entries(PLANS).map(([k, v]) => [k, v.label + ' (' + v.projects + ' proj / ' + v.users + ' users)']), c.plan, async e => { try { const upd = { plan: e.target.value }; if (e.target.value === 'trial') upd.trialEnds = Date.now() + 30 * 864e5; await S.db.doc('companies/' + c.id).update(upd); toast('Plan updated'); } catch (x) { toast(errMsg(x)); } }) },
+      { h: 'Status', f: c => tag(c.status || 'active', c.status === 'suspended' ? 'bad' : 'ok') },
+      { h: '', f: c => btn(c.status === 'suspended' ? 'Reactivate' : 'Suspend', async () => { await S.db.doc('companies/' + c.id).update({ status: c.status === 'suspended' ? 'active' : 'suspended' }); }, c.status === 'suspended' ? '' : 'd') }], cs, { empty: 'No companies yet.' }),
+    h('p', { class: 'note', style: { marginTop: '12px' } }, 'Plans here are set by hand — online subscription payments are not available inside this app yet.'));
+}
+
+boot();
+</script>
+</body>
+</html>
