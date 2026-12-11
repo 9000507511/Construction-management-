@@ -179,7 +179,7 @@ const COLLS = ['projects', 'tasks', 'reports', 'workers', 'attendance', 'advance
 const S = {
   db: null, user: null, dl: null, uid: null, names: {}, isOwner: false, canWrite: true,
   mine: [], companies: {}, cid: null, pid: null, view: 'dashboard', tabs: {}, d: {}, unsubs: [], compUnsubs: {},
-  pf: null, pfUnsubs: [], booting: true, err: '', attChain: Promise.resolve(), connectNote: false
+  pf: null, pfUnsubs: [], staffRole: null, booting: true, err: '', attChain: Promise.resolve(), connectNote: false
 };
 const L = c => S.d[c] || [];
 const byId = (c, id) => L(c).find(x => x.id === id);
@@ -219,6 +219,8 @@ function lockReason() {
   return '';
 }
 const writable = () => !lockReason();
+const isStaff = () => S.isOwner || !!S.staffRole;
+const staffWrite = () => S.isOwner || S.staffRole === 'manager';
 const canEdit = mod => writable() && perm(mod) === 'rw';
 
 /* ============ helpers: UI ============ */
@@ -409,6 +411,7 @@ async function boot() {
     try { S.isOwner = !!(await user.isOwner()); } catch (e) { }
     try { const c = await user.can('data.write'); S.canWrite = c !== false; } catch (e) { }
     try { const ps = await user.profiles([S.uid]); S.names[S.uid] = (ps[S.uid] && ps[S.uid].name) || ''; } catch (e) { }
+    db.doc('platformStaff/' + S.uid).onSnapshot(sn => { S.staffRole = sn.exists ? (sn.data().role || 'manager') : null; schedule(); }, e => { });
     S.view = (location.hash || '').replace('#', '') || 'dashboard';
     S.booting = false; clearTimeout(hint);
     db.collection('members').where('userId', '==', S.uid).onSnapshot(snap => {
@@ -467,7 +470,7 @@ function render() {
   const root = $('#app'); root.textContent = '';
   if (S.booting) { root.appendChild(h('div', { class: 'center' }, h('div', { class: 'sub' }, 'Connecting…', S.connectNote ? ' This is taking longer than usual — check your connection.' : ''))); return; }
   if (!S.db || !S.user) { root.appendChild(h('div', { class: 'center' }, h('div', { class: 'card welcome' }, h('h1', null, 'BuildDesk'), h('p', null, 'Please sign in to Claude to use this app. If you are signed in and still see this, ask the owner to share the page with you as a Contributor.')))); return; }
-  if (!S.cid) { root.appendChild(vWelcome()); return; }
+  if (!S.cid) { if (S.view === 'platform' && isStaff()) { renderPlatformOnly(); return; } root.appendChild(vWelcome()); return; }
   const c = C(), p = P();
   const nav = [];
   const add = (id, label, mod, icon) => { if (!mod || canSee(mod)) nav.push([id, label, icon]); };
@@ -480,7 +483,7 @@ function render() {
   }
   add('projects', 'Projects', null, '⌂');
   if (isAdmin()) { add('team', 'Team & roles', null, '☺'); add('company', 'Company', null, '⚙'); }
-  if (S.isOwner) add('platform', 'Platform admin', null, '★');
+  if (isStaff()) add('platform', S.isOwner ? 'Platform admin' : 'Client management', null, '★');
   if (!nav.find(n => n[0] === S.view)) S.view = nav[0] ? nav[0][0] : 'projects';
   const lock = lockReason();
   const projSel = selectEl(myProjects().map(x => [x.id, x.name]), S.pid, e => { S.pid = e.target.value; try { localStorage.setItem('bd.pid.' + S.cid, S.pid); } catch (x) { } render(); });
@@ -530,12 +533,12 @@ function vWelcome() {
       h('div', { class: 'card' }, h('h3', null, 'Join an existing company'), h('p', { class: 'note' }, 'Ask your company admin to add you under Team & roles. Give them this sign-in ID if they ask:'),
         h('div', { class: 'row' }, h('code', { class: 'mono' }, S.uid || ''), h('button', { class: 'btn s', onclick: () => { try { navigator.clipboard.writeText(S.uid); toast('Copied'); } catch (e) { toast('Select and copy the ID manually'); } } }, 'Copy')),
         h('p', { class: 'note' }, 'This page refreshes by itself once you are added.')),
-      S.isOwner ? h('div', { class: 'card' }, h('h3', null, 'Platform admin'), h('p', { class: 'note' }, 'You own this app. Manage every company, plan and usage.'), h('button', { class: 'btn', onclick: () => { S.view = 'platform'; renderPlatformOnly(); } }, 'Open platform console')) : null,
+      isStaff() ? h('div', { class: 'card' }, h('h3', null, S.isOwner ? 'Platform admin' : 'Client management'), h('p', { class: 'note' }, S.isOwner ? 'You own this app. Manage every company, plan and usage.' : 'You are on the client management team. Open the console to see and look after customer companies.'), h('button', { class: 'btn', onclick: () => { S.view = 'platform'; renderPlatformOnly(); } }, 'Open platform console')) : null,
       S.err ? h('div', { class: 'err' }, S.err) : null)));
 }
 function renderPlatformOnly() {
   const root = $('#app'); root.textContent = '';
-  root.appendChild(h('div', { class: 'content', style: { maxWidth: '1100px', margin: '0 auto' } }, h('button', { class: 'btn s', onclick: () => render() }, '← Back'), vPlatform()));
+  root.appendChild(h('div', { class: 'content', style: { maxWidth: '1100px', margin: '0 auto' } }, h('button', { class: 'btn s', onclick: () => { S.view = 'dashboard'; render(); } }, '← Back'), vPlatform()));
 }
 function companyFields() {
   return [
@@ -989,8 +992,8 @@ function vGst() {
 
 /* ============ platform admin (app owner / seller) ============ */
 function ensurePlatform() {
-  if (S.pf) return; S.pf = { companies: [], members: [], projects: [], subPayments: [] };
-  ['companies', 'members', 'projects', 'subPayments'].forEach(c => S.db.collection(c).onSnapshot(snap => { S.pf[c] = snap.docs.map(x => Object.assign({}, x.data(), { id: x.id })); schedule(); }, e => { }));
+  if (S.pf) return; S.pf = { companies: [], members: [], projects: [], subPayments: [], staff: [] };
+  ['companies', 'members', 'projects', 'subPayments', 'platformStaff'].forEach(c => S.db.collection(c).onSnapshot(snap => { S.pf[c === 'platformStaff' ? 'staff' : c] = snap.docs.map(x => Object.assign({}, x.data(), { id: x.id })); schedule(); }, e => { }));
 }
 function addMonths(ms, n) { const d = new Date(ms); d.setMonth(d.getMonth() + n); return d.getTime(); }
 function recordSubPayment(c) {
@@ -1009,23 +1012,47 @@ function recordSubPayment(c) {
       toast('Payment recorded — active until ' + fdate(msToDate(until)));
     } });
 }
+function managerOpts(cur) {
+  const ids = new Set(S.pf.staff.map(x => x.id)); if (S.isOwner) ids.add(S.uid); if (cur) ids.add(cur);
+  loadNames([...ids]);
+  return [['', 'Unassigned'], ...[...ids].map(i => [i, nameOf(i) + (i === S.uid ? ' (you)' : '')])];
+}
 function manageCompany(c) {
-  formModal({ title: 'Manage · ' + c.name, values: { plan: c.plan, paidUntil: c.paidUntil ? msToDate(c.paidUntil) : '', trialEnds: c.trialEnds ? msToDate(c.trialEnds) : '', price: c.price || '', note: c.note || '' },
+  formModal({ title: 'Manage · ' + c.name, values: { plan: c.plan, paidUntil: c.paidUntil ? msToDate(c.paidUntil) : '', trialEnds: c.trialEnds ? msToDate(c.trialEnds) : '', price: c.price || '', note: c.note || '', managerId: c.managerId || '' },
     fields: [{ k: 'plan', label: 'Plan', t: 'select', opts: Object.entries(PLANS).map(([k, x]) => [k, x.label]) }, { k: 'price', label: 'Monthly price (₹)', t: 'number' },
-      { k: 'trialEnds', label: 'Trial ends', t: 'date' }, { k: 'paidUntil', label: 'Paid until', t: 'date' },
+      { k: 'managerId', label: 'Account manager', t: 'select', opts: managerOpts(c.managerId), full: true }, { k: 'trialEnds', label: 'Trial ends', t: 'date' }, { k: 'paidUntil', label: 'Paid until', t: 'date' },
       { k: 'note', label: 'Internal notes (contact person, deal terms…)', t: 'textarea' },
       { t: 'note', text: 'Use "Record payment" for normal renewals. Use this form for corrections, trial extensions or special deals.' }],
-    onSave: async v => { const u = { plan: v.plan, price: num(v.price), note: v.note || '' }; if (v.trialEnds) u.trialEnds = dateToMs(v.trialEnds); if (v.paidUntil) u.paidUntil = dateToMs(v.paidUntil); await S.db.doc('companies/' + c.id).update(u); } });
+    onSave: async v => { const u = { plan: v.plan, price: num(v.price), note: v.note || '', managerId: v.managerId || '' }; if (v.trialEnds) u.trialEnds = dateToMs(v.trialEnds); if (v.paidUntil) u.paidUntil = dateToMs(v.paidUntil); await S.db.doc('companies/' + c.id).update(u); } });
 }
 function payHistory(c) {
+  loadNames(S.pf.subPayments.map(x => x.createdBy));
   const rows = S.pf.subPayments.filter(x => x.companyId === c.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  openModal('Payments · ' + c.name, table([{ h: 'Date', f: x => fdate(x.date) }, { h: 'Plan', f: x => PLANS[x.plan] ? PLANS[x.plan].label : x.plan }, { h: 'Months', num: 1, f: x => x.months }, { h: 'Amount', num: 1, f: x => inr(x.amount) }, { h: 'Mode', f: x => x.mode + (x.ref ? ' · ' + x.ref : '') }, { h: 'Paid until', f: x => fdate(msToDate(x.paidUntil)) }], rows, { empty: 'No payments recorded.' }), { wide: true });
+  openModal('Payments · ' + c.name, table([{ h: 'Date', f: x => fdate(x.date) }, { h: 'Plan', f: x => PLANS[x.plan] ? PLANS[x.plan].label : x.plan }, { h: 'Months', num: 1, f: x => x.months }, { h: 'Amount', num: 1, f: x => inr(x.amount) }, { h: 'Mode', f: x => x.mode + (x.ref ? ' · ' + x.ref : '') }, { h: 'Paid until', f: x => fdate(msToDate(x.paidUntil)) }, { h: 'Recorded by', f: x => nameOf(x.createdBy) }], rows, { empty: 'No payments recorded.' }), { wide: true });
+}
+function staffSection() {
+  const staff = S.pf.staff.slice().sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+  loadNames(staff.map(x => x.id));
+  const add = () => {
+    const state = { id: '' }; const res = h('div', { class: 'tw', style: { marginTop: '8px', maxHeight: '200px', overflow: 'auto' } });
+    const q = h('input', { placeholder: 'Search people by name…' }); let tmr;
+    const manual = h('input', { placeholder: 'or paste sign-in ID', oninput: e => { state.id = e.target.value.trim(); } });
+    const doSearch = async () => { res.textContent = ''; try { const hits = await S.user.search(q.value.trim()); (hits || []).slice(0, 12).forEach(x => res.appendChild(h('div', { style: { padding: '8px 10px', cursor: 'pointer', borderBottom: '1px solid #efece5' }, onclick: () => { state.id = x.id; manual.value = x.id; S.names[x.id] = x.name || ''; res.textContent = ''; res.appendChild(h('div', { style: { padding: '8px 10px' } }, 'Selected: ', h('b', null, x.name || x.id))); } }, x.name || x.id))); if (!res.children.length) res.appendChild(h('div', { class: 'empty' }, 'No matches')); } catch (e) { res.appendChild(h('div', { class: 'empty' }, 'Search unavailable — paste the sign-in ID below.')); } };
+    q.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(doSearch, 250); });
+    const roleSel = selectEl([['manager', 'Client manager — record payments, manage plans, suspend'], ['viewer', 'View only — see customers and revenue']], 'manager', () => { });
+    const mm = openModal('Add client manager', h('div', null, h('p', { class: 'note' }, 'First share this page with the person as a Contributor (Share menu), not Editor. Then add them here.'), h('label', { class: 'note' }, 'Find person'), q, res, h('label', { class: 'note', style: { display: 'block', marginTop: '10px' } }, 'Sign-in ID'), manual, h('label', { class: 'note', style: { display: 'block', marginTop: '10px' } }, 'Access level'), roleSel),
+      { foot: [h('button', { class: 'btn', onclick: () => mm.close() }, 'Cancel'), h('button', { class: 'btn p', onclick: act(async () => { const id = (state.id || manual.value).trim(); if (!id) { toast('Choose a person first'); return; } await S.db.doc('platformStaff/' + id).set({ role: roleSel.value, addedAt: Date.now(), addedBy: S.uid }); mm.close(); toast('Added'); }) }, 'Add')] });
+  };
+  return h('div', { style: { marginTop: '26px' } }, h('div', { class: 'ph' }, h('div', null, h('h3', { style: { fontSize: '16px' } }, 'Client management team'), h('div', { class: 'sub' }, 'People who look after customer companies for you')), h('div', { class: 'sp' }), h('button', { class: 'btn p', onclick: add }, '+ Add client manager')),
+    table([{ h: 'Person', f: x => h('b', null, nameOf(x.id)) }, { h: 'Access', f: x => tag(x.role === 'viewer' ? 'View only' : 'Client manager', x.role === 'viewer' ? '' : 'teal') }, { h: 'Clients assigned', num: 1, f: x => S.pf.companies.filter(c => c.managerId === x.id).length }, { h: 'Added', f: x => x.addedAt ? fdate(msToDate(x.addedAt)) : '—' },
+      { h: '', f: x => h('div', { class: 'row' }, btn(x.role === 'viewer' ? 'Make client manager' : 'Make view-only', async () => S.db.doc('platformStaff/' + x.id).update({ role: x.role === 'viewer' ? 'manager' : 'viewer' })), btn('Remove', async () => confirmModal('Remove ' + nameOf(x.id) + ' from the client management team? Their assigned clients become unassigned.', async () => { for (const c of S.pf.companies.filter(c => c.managerId === x.id)) await S.db.doc('companies/' + c.id).update({ managerId: '' }); await S.db.doc('platformStaff/' + x.id).delete(); }, 'Remove'), 'd')) }], staff, { empty: 'No client managers yet. Add the people who will onboard and look after customers.' }));
 }
 function vPlatform() {
-  if (!S.isOwner) return h('div', { class: 'card empty' }, 'Only the app owner can open this.');
+  if (!isStaff()) return h('div', { class: 'card empty' }, 'Only the app owner and client managers can open this.');
   ensurePlatform();
+  const W = staffWrite();
   const cs = S.pf.companies.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  loadNames(cs.map(c => c.ownerId));
+  loadNames(cs.map(c => c.ownerId).concat(cs.map(c => c.managerId)));
   const st = c => subStatus(c);
   const cnt = k => cs.filter(c => st(c).key === k).length;
   const live = cs.filter(c => ['paid', 'expiring'].includes(st(c).key));
@@ -1036,25 +1063,26 @@ function vPlatform() {
   const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(m0.getFullYear(), m0.getMonth() - i, 1); months.push([d.getFullYear() + '-' + pad(d.getMonth() + 1, 2), d.toLocaleDateString('en-IN', { month: 'short' })]); }
   const maxM = Math.max(1, ...months.map(m => monthTotal(m[0])));
   const filt = S.tabs.pfFilter || 'all', q = (S.tabs.pfQ || '').toLowerCase();
-  let rows = cs.filter(c => filt === 'all' || (filt === 'paid' ? ['paid', 'expiring'].includes(st(c).key) : filt === 'trial' ? st(c).key === 'trial' : filt === 'attention' ? ['expiring', 'expired', 'trial_expired'].includes(st(c).key) || (st(c).key === 'trial' && st(c).days <= 7) : st(c).key === filt));
+  let rows = cs.filter(c => filt === 'all' || (filt === 'mine' ? c.managerId === S.uid : filt === 'unassigned' ? !c.managerId : false) || (filt === 'paid' ? ['paid', 'expiring'].includes(st(c).key) : filt === 'trial' ? st(c).key === 'trial' : filt === 'attention' ? ['expiring', 'expired', 'trial_expired'].includes(st(c).key) || (st(c).key === 'trial' && st(c).days <= 7) : st(c).key === filt));
   if (q) rows = rows.filter(c => (c.name + ' ' + (c.gstin || '') + ' ' + nameOf(c.ownerId)).toLowerCase().includes(q));
   const kpi = (l, v, n) => h('div', { class: 'card kpi' }, h('div', { class: 'l' }, l), h('div', { class: 'v' }, v), h('div', { class: 'n' }, n || ' '));
   const exportCustomers = () => exportCsv('buildesk_customers_' + today() + '.csv', [['Company', 'GSTIN', 'Owner', 'Phone', 'Signed up', 'Last active', 'Users', 'Projects', 'Plan', 'Status', 'Paid until', 'Monthly price', 'Notes'], ...cs.map(c => [c.name, c.gstin || '', nameOf(c.ownerId), c.phone || '', c.createdAt ? msToDate(c.createdAt) : '', c.lastActive ? msToDate(c.lastActive) : '', S.pf.members.filter(m => m.companyId === c.id).length, S.pf.projects.filter(m => m.companyId === c.id).length, (PLANS[c.plan] || {}).label || c.plan, st(c).label, c.paidUntil && c.plan !== 'trial' ? msToDate(c.paidUntil) : '', c.price || '', c.note || ''])]);
   const exportPays = () => exportCsv('buildesk_payments_' + today() + '.csv', [['Date', 'Company', 'Plan', 'Months', 'Amount', 'Mode', 'Reference', 'Paid until'], ...pays.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(x => [x.date, x.companyName, x.plan, x.months, x.amount, x.mode, x.ref, msToDate(x.paidUntil)])]);
-  return h('div', null, pageHead('Platform admin', 'Your customers, subscriptions and revenue', h('button', { class: 'btn', onclick: exportCustomers }, 'Export customers'), h('button', { class: 'btn', onclick: exportPays }, 'Export payments')),
+  return h('div', null, pageHead(S.isOwner ? 'Platform admin' : 'Client management', S.isOwner ? 'Your customers, subscriptions and revenue' : 'Customer companies, subscriptions and renewals', h('button', { class: 'btn', onclick: exportCustomers }, 'Export customers'), h('button', { class: 'btn', onclick: exportPays }, 'Export payments')),
     h('div', { class: 'grid g4' },
       kpi('Companies', String(cs.length), cnt('trial') + ' on trial · ' + cnt('suspended') + ' suspended'), kpi('Paying customers', String(live.length), cnt('expiring') + ' renewing within 7 days'),
       kpi('Monthly recurring revenue', inrS(mrr), 'ARR ' + inrS(mrr * 12)), kpi('Collected this month', inrS(monthTotal(thisMonth)), 'All time ' + inrS(sum(pays, x => x.amount))),
       kpi('Needs attention', String(cs.filter(c => ['expired', 'trial_expired'].includes(st(c).key)).length), 'expired, not yet renewed'), kpi('Total users', String(S.pf.members.length), S.pf.projects.length + ' projects across all companies')),
     h('div', { class: 'card', style: { margin: '14px 0' } }, h('h3', null, 'Revenue collected, last 6 months'), h('div', { class: 'row', style: { alignItems: 'flex-end', gap: '14px', height: '120px' } }, months.map(m => { const v = monthTotal(m[0]); return h('div', { style: { flex: 1, textAlign: 'center' } }, h('div', { class: 'note' }, v ? inrS(v) : ''), h('div', { style: { height: Math.max(3, v / maxM * 80) + 'px', background: 'var(--accent)', borderRadius: '5px 5px 0 0', marginTop: '2px' } }), h('div', { class: 'note' }, m[1])); }))),
-    h('div', { class: 'row', style: { marginBottom: '10px' } }, selectEl([['all', 'All companies'], ['attention', 'Needs attention'], ['trial', 'On trial'], ['paid', 'Paying'], ['expiring', 'Renewing soon'], ['expired', 'Expired'], ['trial_expired', 'Trial expired'], ['suspended', 'Suspended']], filt, e => { S.tabs.pfFilter = e.target.value; render(); }, { style: { width: '190px' } }),
+    h('div', { class: 'row', style: { marginBottom: '10px' } }, selectEl([['all', 'All companies'], ['mine', 'My clients'], ['unassigned', 'No manager yet'], ['attention', 'Needs attention'], ['trial', 'On trial'], ['paid', 'Paying'], ['expiring', 'Renewing soon'], ['expired', 'Expired'], ['trial_expired', 'Trial expired'], ['suspended', 'Suspended']], filt, e => { S.tabs.pfFilter = e.target.value; render(); }, { style: { width: '190px' } }),
       h('input', { placeholder: 'Search company, GSTIN or owner…', value: S.tabs.pfQ || '', style: { maxWidth: '280px' }, onchange: e => { S.tabs.pfQ = e.target.value; render(); } }), h('span', { class: 'sub' }, rows.length + ' shown')),
     table([{ h: 'Company', f: c => h('div', null, h('b', null, c.name), h('div', { class: 'sub' }, nameOf(c.ownerId) + (c.phone ? ' · ' + c.phone : '')), c.note ? h('div', { class: 'note' }, c.note.slice(0, 60)) : null) },
-      { h: 'Signed up', f: c => c.createdAt ? fdate(msToDate(c.createdAt)) : '—' }, { h: 'Last active', f: c => c.lastActive ? fdate(msToDate(c.lastActive)) : '—' },
+      { h: 'Manager', f: c => c.managerId ? nameOf(c.managerId) : h('span', { class: 'sub' }, '—') }, { h: 'Signed up', f: c => c.createdAt ? fdate(msToDate(c.createdAt)) : '—' }, { h: 'Last active', f: c => c.lastActive ? fdate(msToDate(c.lastActive)) : '—' },
       { h: 'Users', num: 1, f: c => S.pf.members.filter(m => m.companyId === c.id).length + '/' + (PLANS[c.plan] || PLANS.trial).users }, { h: 'Projects', num: 1, f: c => S.pf.projects.filter(m => m.companyId === c.id).length + '/' + (PLANS[c.plan] || PLANS.trial).projects },
       { h: 'Plan', f: c => (PLANS[c.plan] || {}).label || c.plan }, { h: 'Subscription', f: c => tag(st(c).label, st(c).kind) }, { h: 'Paid until', f: c => c.plan !== 'trial' && c.paidUntil ? fdate(msToDate(c.paidUntil)) : '—' },
-      { h: '', f: c => h('div', { class: 'row' }, btn('Record payment', async () => recordSubPayment(c), 'p'), btn('Payments', async () => payHistory(c)), btn('Manage', async () => manageCompany(c)), btn(c.status === 'suspended' ? 'Reactivate' : 'Suspend', async () => { await S.db.doc('companies/' + c.id).update({ status: c.status === 'suspended' ? 'active' : 'suspended' }); }, c.status === 'suspended' ? '' : 'd')) }], rows, { empty: 'No companies match.' }),
-    h('p', { class: 'note', style: { marginTop: '12px' } }, 'Payments are recorded by you after you receive money (bank, UPI, cheque). Online payment collection is not available inside Claude pages. When a subscription lapses the company turns read-only; its data is kept.'));
+      { h: '', f: c => h('div', { class: 'row' }, W ? btn('Record payment', async () => recordSubPayment(c), 'p') : null, btn('Payments', async () => payHistory(c)), W ? btn('Manage', async () => manageCompany(c)) : null, W ? btn(c.status === 'suspended' ? 'Reactivate' : 'Suspend', async () => { await S.db.doc('companies/' + c.id).update({ status: c.status === 'suspended' ? 'active' : 'suspended' }); }, c.status === 'suspended' ? '' : 'd') : null) }], rows, { empty: 'No companies match.' }),
+    S.isOwner ? staffSection() : h('p', { class: 'note', style: { marginTop: '12px' } }, 'Your access: ' + (W ? 'client manager — can record payments, manage plans and suspend.' : 'view only.')),
+    h('p', { class: 'note', style: { marginTop: '12px' } }, 'Payments are recorded after money is received (bank, UPI, cheque). Online payment collection is not available inside Claude pages. When a subscription lapses the company turns read-only; its data is kept.'));
 }
 
 boot();
