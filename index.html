@@ -179,7 +179,7 @@ const COLLS = ['projects', 'tasks', 'reports', 'workers', 'attendance', 'advance
 const S = {
   db: null, user: null, dl: null, uid: null, names: {}, isOwner: false, canWrite: true,
   mine: [], companies: {}, cid: null, pid: null, view: 'dashboard', tabs: {}, d: {}, unsubs: [], compUnsubs: {},
-  pf: null, pfUnsubs: [], staffRole: null, booting: true, err: '', attChain: Promise.resolve(), connectNote: false
+  pf: null, pfUnsubs: [], staffRole: null, provider: null, booting: true, err: '', attChain: Promise.resolve(), connectNote: false
 };
 const L = c => S.d[c] || [];
 const byId = (c, id) => L(c).find(x => x.id === id);
@@ -209,12 +209,13 @@ function subStatus(c) {
   if (d <= 7) return { key: 'expiring', label: 'Renew in ' + d + 'd', kind: 'warn', days: d };
   return { key: 'paid', label: 'Paid · ' + d + 'd left', kind: 'ok', days: d };
 }
+function providerContact() { const v = S.provider; if (!v) return ''; const bits = [v.business || v.name, v.phone, v.email].filter(Boolean); return bits.length ? ' (' + bits.join(' · ') + ')' : ''; }
 function lockReason() {
   const c = C(); if (!c) return '';
   const st = subStatus(c);
-  if (st.key === 'suspended') return 'This company account is suspended by the service provider.';
-  if (st.key === 'trial_expired') return 'The trial has ended. Contact the service provider to activate a plan. Your data is safe and viewable.';
-  if (st.key === 'expired') return 'The subscription has expired. Contact the service provider to renew. Your data is safe and viewable.';
+  if (st.key === 'suspended') return 'This company account is suspended by the service provider.' + providerContact();
+  if (st.key === 'trial_expired') return 'The trial has ended. Contact the service provider to activate a plan' + providerContact() + '. Your data is safe and viewable.';
+  if (st.key === 'expired') return 'The subscription has expired. Contact the service provider to renew' + providerContact() + '. Your data is safe and viewable.';
   if (S.canWrite === false) return 'You have view-only access to this page, so changes cannot be saved.';
   return '';
 }
@@ -411,6 +412,7 @@ async function boot() {
     try { S.isOwner = !!(await user.isOwner()); } catch (e) { }
     try { const c = await user.can('data.write'); S.canWrite = c !== false; } catch (e) { }
     try { const ps = await user.profiles([S.uid]); S.names[S.uid] = (ps[S.uid] && ps[S.uid].name) || ''; } catch (e) { }
+    db.doc('platformStaff/_owner').onSnapshot(sn => { S.provider = sn.exists ? sn.data() : null; schedule(); }, e => { });
     db.doc('platformStaff/' + S.uid).onSnapshot(sn => { S.staffRole = sn.exists ? (sn.data().role || 'manager') : null; schedule(); }, e => { });
     S.view = (location.hash || '').replace('#', '') || 'dashboard';
     S.booting = false; clearTimeout(hint);
@@ -491,7 +493,7 @@ function render() {
   const main = h('main', { id: 'main' },
     h('div', { class: 'top' }, coSel, h('span', { class: 'sub' }, '›'), myProjects().length ? projSel : h('span', { class: 'sub' }, 'No project yet'), p ? tag(roleName(role()), 'teal') : null,
       h('div', { class: 'sp' }), tag(subStatus(c).label, subStatus(c).kind), h('span', { class: 'sub' }, S.names[S.uid] || 'You')),
-    lock ? h('div', { class: 'banner bad' }, lock) : (['trial', 'expiring'].includes(subStatus(c).key) && subStatus(c).days <= 7 ? h('div', { class: 'banner warn' }, (subStatus(c).key === 'trial' ? 'Trial ends in ' : 'Subscription ends in ') + subStatus(c).days + ' day' + (subStatus(c).days === 1 ? '' : 's') + '. Contact the service provider to ' + (subStatus(c).key === 'trial' ? 'activate a plan' : 'renew') + '.') : null),
+    lock ? h('div', { class: 'banner bad' }, lock) : (['trial', 'expiring'].includes(subStatus(c).key) && subStatus(c).days <= 7 ? h('div', { class: 'banner warn' }, (subStatus(c).key === 'trial' ? 'Trial ends in ' : 'Subscription ends in ') + subStatus(c).days + ' day' + (subStatus(c).days === 1 ? '' : 's') + '. Contact the service provider to ' + (subStatus(c).key === 'trial' ? 'activate a plan' : 'renew') + providerContact() + '.') : null),
     S.err ? h('div', { class: 'banner bad' }, S.err) : null,
     h('div', { class: 'content' }, view(S.view)));
   root.appendChild(h('div', { class: 'shell' },
@@ -570,7 +572,8 @@ function vCompany() {
     h('div', { class: 'grid g2' },
       h('div', { class: 'card' }, h('h3', null, 'Profile'), kv([['Name', c.name], ['GSTIN', c.gstin || '—'], ['PAN', c.pan || '—'], ['State', stateName(c.stateCode) || '—'], ['Phone', c.phone || '—'], ['Address', c.address || '—'], ['Overtime multiple', (c.otMult || 2) + '×']])),
       h('div', { class: 'card' }, h('h3', null, 'Plan & usage'), kv([['Plan', pl.label], ['Subscription', subStatus(c).label], ['Paid until', c.plan !== 'trial' && c.paidUntil ? fdate(msToDate(c.paidUntil)) : '—'], ['Projects', L('projects').length + ' of ' + pl.projects], ['Users', L('members').length + ' of ' + pl.users]]),
-        h('p', { class: 'note' }, 'Plans are activated and renewed by the service provider. Limits apply to projects and users.'))));
+        h('p', { class: 'note' }, 'Plans are activated and renewed by the service provider. Limits apply to projects and users.')),
+      providerCard(false)));
 }
 function kv(rows) { return h('table', null, h('tbody', null, rows.map(r => h('tr', null, h('td', { class: 'sub', style: { width: '40%' } }, r[0]), h('td', null, r[1]))))); }
 
@@ -993,7 +996,7 @@ function vGst() {
 /* ============ platform admin (app owner / seller) ============ */
 function ensurePlatform() {
   if (S.pf) return; S.pf = { companies: [], members: [], projects: [], subPayments: [], staff: [] };
-  ['companies', 'members', 'projects', 'subPayments', 'platformStaff'].forEach(c => S.db.collection(c).onSnapshot(snap => { S.pf[c === 'platformStaff' ? 'staff' : c] = snap.docs.map(x => Object.assign({}, x.data(), { id: x.id })); schedule(); }, e => { }));
+  ['companies', 'members', 'projects', 'subPayments', 'platformStaff'].forEach(c => S.db.collection(c).onSnapshot(snap => { S.pf[c === 'platformStaff' ? 'staff' : c] = snap.docs.map(x => Object.assign({}, x.data(), { id: x.id })).filter(x => c !== 'platformStaff' || x.id !== '_owner'); schedule(); }, e => { }));
 }
 function addMonths(ms, n) { const d = new Date(ms); d.setMonth(d.getMonth() + n); return d.getTime(); }
 function recordSubPayment(c) {
@@ -1011,6 +1014,30 @@ function recordSubPayment(c) {
       await S.db.doc('companies/' + c.id).update({ plan: v.plan, paidUntil: until, price: r2(amt / months), status: 'active' });
       toast('Payment recorded — active until ' + fdate(msToDate(until)));
     } });
+}
+const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+function providerCard(owner) {
+  const v = S.provider;
+  const rows = v ? [['Business', v.business || '—'], ['Contact person', [v.name, v.designation].filter(Boolean).join(', ') || '—'], ['Phone / WhatsApp', [v.phone, v.whatsapp && v.whatsapp !== v.phone ? v.whatsapp + ' (WhatsApp)' : ''].filter(Boolean).join(' · ') || '—'], ['Email', v.email || '—'], ['Website', v.website || '—'], ['Support hours', v.hours || '—'], ['GSTIN', v.gstin || '—'], ['Address', v.address || '—']] : [];
+  const pay = v && (v.upi || v.accNo || v.payNote) ? [['UPI', v.upi || '—'], ['Bank', v.bankName || '—'], ['Account name', v.accName || '—'], ['Account no.', v.accNo || '—'], ['IFSC', v.ifsc || '—'], ['How to pay', v.payNote || '—']] : [];
+  return h('div', { class: 'card', style: owner ? { marginBottom: '14px' } : null },
+    h('div', { class: 'row', style: { marginBottom: '8px' } }, h('h3', { style: { margin: 0, flex: 1 } }, owner ? 'Your business profile' : 'Your service provider'), owner ? h('button', { class: 'btn p s', onclick: editProvider }, v ? 'Edit details' : 'Add your details') : null),
+    v ? h('div', { class: 'grid g2' }, kv(rows), pay.length ? h('div', null, h('div', { class: 'note', style: { margin: '0 0 4px 11px' } }, 'Payment details for subscriptions'), kv(pay)) : null)
+      : h('div', { class: 'sub' }, owner ? 'Not set yet. Add your business name, contact and payment details. Clients see these when they need to renew.' : 'Contact details have not been added yet.'),
+    owner && v ? h('div', { class: 'note', style: { marginTop: '8px' } }, 'Clients can see this profile, including payment details, on their Company page and in renewal reminders.') : null);
+}
+function editProvider() {
+  const v0 = S.provider || {};
+  formModal({ title: 'Your business profile', wide: true, values: v0, saveLabel: 'Save details',
+    fields: [{ t: 'note', text: 'About you and your business' },
+      { k: 'business', label: 'Business / product name', req: true, def: 'BuildDesk' }, { k: 'name', label: 'Your name', req: true }, { k: 'designation', label: 'Designation', ph: 'Founder' },
+      { k: 'phone', label: 'Phone', req: true, check: v => v.phone && !/^[+\d][\d\s-]{7,15}$/.test(String(v.phone).trim()) ? 'Phone number looks wrong' : '' }, { k: 'whatsapp', label: 'WhatsApp number (if different)' },
+      { k: 'email', label: 'Email', t: 'email', check: v => v.email && !/^\S+@\S+\.\S+$/.test(v.email) ? 'Email looks wrong' : '' }, { k: 'website', label: 'Website' }, { k: 'hours', label: 'Support hours', ph: 'Mon–Sat, 10am–6pm' },
+      { k: 'gstin', label: 'Your GSTIN (for subscription invoices)', check: v => v.gstin && !GSTIN_RE.test(String(v.gstin).toUpperCase()) ? 'GSTIN format looks wrong' : '' }, { k: 'address', label: 'Business address', t: 'textarea' },
+      { t: 'note', text: 'How clients pay you' },
+      { k: 'upi', label: 'UPI ID', ph: 'name@bank' }, { k: 'bankName', label: 'Bank name' }, { k: 'accName', label: 'Account holder name' }, { k: 'accNo', label: 'Account number' },
+      { k: 'ifsc', label: 'IFSC', check: v => v.ifsc && !IFSC_RE.test(String(v.ifsc).toUpperCase()) ? 'IFSC format looks wrong (e.g. HDFC0001234)' : '' }, { k: 'payNote', label: 'Payment instructions', t: 'textarea', ph: 'Send the UTR on WhatsApp after paying. Plan is activated within a day.' }],
+    onSave: async v => { const d = {}; Object.keys(v).forEach(k => { d[k] = typeof v[k] === 'string' ? v[k].trim() : v[k]; }); d.gstin = String(d.gstin || '').toUpperCase(); d.ifsc = String(d.ifsc || '').toUpperCase(); d.updatedAt = Date.now(); d.updatedBy = S.uid; await S.db.doc('platformStaff/_owner').set(d); toast('Details saved'); } });
 }
 function managerOpts(cur) {
   const ids = new Set(S.pf.staff.map(x => x.id)); if (S.isOwner) ids.add(S.uid); if (cur) ids.add(cur);
@@ -1069,6 +1096,7 @@ function vPlatform() {
   const exportCustomers = () => exportCsv('buildesk_customers_' + today() + '.csv', [['Company', 'GSTIN', 'Owner', 'Phone', 'Signed up', 'Last active', 'Users', 'Projects', 'Plan', 'Status', 'Paid until', 'Monthly price', 'Notes'], ...cs.map(c => [c.name, c.gstin || '', nameOf(c.ownerId), c.phone || '', c.createdAt ? msToDate(c.createdAt) : '', c.lastActive ? msToDate(c.lastActive) : '', S.pf.members.filter(m => m.companyId === c.id).length, S.pf.projects.filter(m => m.companyId === c.id).length, (PLANS[c.plan] || {}).label || c.plan, st(c).label, c.paidUntil && c.plan !== 'trial' ? msToDate(c.paidUntil) : '', c.price || '', c.note || ''])]);
   const exportPays = () => exportCsv('buildesk_payments_' + today() + '.csv', [['Date', 'Company', 'Plan', 'Months', 'Amount', 'Mode', 'Reference', 'Paid until'], ...pays.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(x => [x.date, x.companyName, x.plan, x.months, x.amount, x.mode, x.ref, msToDate(x.paidUntil)])]);
   return h('div', null, pageHead(S.isOwner ? 'Platform admin' : 'Client management', S.isOwner ? 'Your customers, subscriptions and revenue' : 'Customer companies, subscriptions and renewals', h('button', { class: 'btn', onclick: exportCustomers }, 'Export customers'), h('button', { class: 'btn', onclick: exportPays }, 'Export payments')),
+    S.isOwner ? providerCard(true) : null,
     h('div', { class: 'grid g4' },
       kpi('Companies', String(cs.length), cnt('trial') + ' on trial · ' + cnt('suspended') + ' suspended'), kpi('Paying customers', String(live.length), cnt('expiring') + ' renewing within 7 days'),
       kpi('Monthly recurring revenue', inrS(mrr), 'ARR ' + inrS(mrr * 12)), kpi('Collected this month', inrS(monthTotal(thisMonth)), 'All time ' + inrS(sum(pays, x => x.amount))),
